@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liberty Corporate – Cognitive Agent Cockpit v3</title>
+<style>
+:root{--teal:#14b8a6;--amber:#f59e0b;--rose:#f43f5e;--purple:#a855f7;--blue:#3b82f6;--emerald:#10b981;--orange:#f97316}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#020617;color:#e2e8f0;min-height:100vh}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:#0f172a}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:2px}
+
+/* Animations */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes ping{75%,100%{transform:scale(2);opacity:0}}
+@keyframes fadeUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes slideRight{from{width:0}to{width:var(--w)}}
+@keyframes whisperIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fraudPulse{0%,100%{box-shadow:0 0 0 0 rgba(244,63,94,.4)}50%{box-shadow:0 0 0 8px rgba(244,63,94,0)}}
+@keyframes typewriter{from{width:0}to{width:100%}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes countUp{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+
+.ap{animation:pulse 2s infinite}
+.afu{animation:fadeUp .3s ease forwards}
+.shimmer{background:linear-gradient(90deg,#1e293b 25%,#2d3f55 50%,#1e293b 75%);background-size:200% 100%;animation:shimmer 1.5s infinite}
+
+/* Nav */
+.nav-tab{padding:6px 14px;border-radius:9px;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;transition:all .2s;border:1px solid transparent;color:#64748b;white-space:nowrap}
+.nav-tab:hover{background:#1e293b;color:#cbd5e1}
+.nav-tab.active{background:#0f4c41;color:#5eead4;border-color:#0d9488}
+
+/* Views */
+.view{display:none;flex:1;overflow:auto}
+.view.active{display:flex;flex-direction:column}
+
+/* Cards */
+.card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:16px}
+.card-sm{background:#020617;border:1px solid #1e293b;border-radius:12px;padding:12px}
+.card-xs{background:#020617;border:1px solid #1e293b;border-radius:8px;padding:10px}
+
+/* Whisper */
+.whisper-card{animation:whisperIn .4s ease;background:linear-gradient(135deg,#0c2d1f,#071a12);border:1px solid #065f46;border-left:3px solid #10b981;border-radius:10px;padding:10px 12px}
+.fraud-alert{animation:fraudPulse 1.5s infinite;background:linear-gradient(135deg,#2d0a12,#1a0508);border:1px solid #9f1239;border-left:3px solid #f43f5e;border-radius:10px;padding:10px 12px}
+
+/* Timeline */
+.tl-event{position:relative;padding-left:28px}
+.tl-event::before{content:'';position:absolute;left:9px;top:18px;width:1px;height:calc(100% + 8px);background:#1e293b}
+.tl-event:last-child::before{display:none}
+.tl-dot{position:absolute;left:0;top:4px;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;border:2px solid #020617}
+
+/* Simulator */
+.sim-slider{-webkit-appearance:none;width:100%;height:4px;border-radius:2px;background:#1e293b;outline:none}
+.sim-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#14b8a6;cursor:pointer;border:2px solid #020617}
+
+/* Supervisor grid */
+.sup-cell{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px;cursor:pointer;transition:all .2s}
+.sup-cell:hover{border-color:#334155;transform:scale(1.01)}
+.sup-cell.shadowing{border-color:#a855f7;box-shadow:0 0 20px rgba(168,85,247,.2)}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-box{background:#0f172a;border:1px solid #1e293b;border-radius:20px;width:100%;max-width:680px;max-height:88vh;overflow-y:auto;padding:24px;animation:fadeUp .25s ease}
+
+/* Fraud bar */
+.risk-fill{height:100%;border-radius:2px;transition:width .8s ease}
+
+/* Quick action cards */
+.qa-card{background:#020617;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all .2s}
+.qa-card:hover{transform:translateY(-1px);border-color:#334155}
+.qa-card.done{background:#052e16;border-color:#166534}
+
+/* MIS chart bar */
+.mis-bar{border-radius:3px 3px 0 0;transition:height .6s ease}
+
+/* Language pill */
+.lang-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;cursor:pointer;transition:all .2s;border:1px solid transparent}
+.lang-pill.active{background:#0f4c41;color:#5eead4;border-color:#0d9488}
+.lang-pill:not(.active){background:#0f172a;color:#64748b;border-color:#1e293b}
+
+/* Status dots */
+.dot-ping{width:8px;height:8px;border-radius:50%;position:relative;display:inline-block}
+.dot-ping::after{content:'';position:absolute;inset:-2px;border-radius:50%;animation:ping 1.2s ease infinite}
+.dot-green{background:#10b981}.dot-green::after{background:rgba(16,185,129,.4)}
+.dot-amber{background:#f59e0b}.dot-amber::after{background:rgba(245,158,11,.4)}
+.dot-rose{background:#f43f5e}.dot-rose::after{background:rgba(244,63,94,.4)}
+.dot-purple{background:#a855f7}.dot-purple::after{background:rgba(168,85,247,.4)}
+</style>
+<style>
+.fa-solid, .fa-brands, .fa-regular { 
+  font-family: sans-serif; font-style: normal; display: inline-block;
+  font-size: inherit; line-height: 1;
+}
+.fa-solid::before, .fa-brands::before { content: ''; }
+.fa-bolt::before { content: '⚡'; }
+.fa-bolt-lightning::before { content: '⚡'; }
+.fa-brain::before { content: '🧠'; }
+.fa-building::before { content: '🏢'; }
+.fa-building-columns::before { content: '🏛'; }
+.fa-calculator::before { content: '🧮'; }
+.fa-calendar-days::before { content: '📅'; }
+.fa-chart-area::before { content: '📈'; }
+.fa-chart-line::before { content: '📈'; }
+.fa-chart-pie::before { content: '📊'; }
+.fa-chart-simple::before { content: '📊'; }
+.fa-check-circle::before { content: '✅'; }
+.fa-circle-check::before { content: '✅'; }
+.fa-child::before { content: '🧒'; }
+.fa-circle-dot::before { content: '●'; }
+.fa-circle-info::before { content: 'ℹ'; }
+.fa-circle-up::before { content: '⬆'; }
+.fa-clipboard-check::before { content: '✅'; }
+.fa-clipboard-list::before { content: '📋'; }
+.fa-comment-dots::before { content: '💬'; }
+.fa-comment-sms::before { content: '💬'; }
+.fa-credit-card::before { content: '💳'; }
+.fa-database::before { content: '🗄'; }
+.fa-diagram-project::before { content: '🔀'; }
+.fa-download::before { content: '⬇'; }
+.fa-envelope::before { content: '✉'; }
+.fa-envelope-open-text::before { content: '📧'; }
+.fa-eye::before { content: '👁'; }
+.fa-face-frown::before { content: '😟'; }
+.fa-face-meh::before { content: '😐'; }
+.fa-face-smile::before { content: '😊'; }
+.fa-file-invoice::before { content: '🧾'; }
+.fa-file-invoice-dollar::before { content: '🧾'; }
+.fa-file-lines::before { content: '📄'; }
+.fa-file-medical::before { content: '🏥'; }
+.fa-file-shield::before { content: '🛡'; }
+.fa-fingerprint::before { content: '🔐'; }
+.fa-fire::before { content: '🔥'; }
+.fa-flag::before { content: '🚩'; }
+.fa-gauge-high::before { content: '⚡'; }
+.fa-hand-holding-dollar::before { content: '💰'; }
+.fa-headset::before { content: '🎧'; }
+.fa-heart-pulse::before { content: '💓'; }
+.fa-id-card::before { content: '🪪'; }
+.fa-landmark::before { content: '🏛'; }
+.fa-language::before { content: '🌐'; }
+.fa-link::before { content: '🔗'; }
+.fa-list-check::before { content: '✅'; }
+.fa-location-dot::before { content: '📍'; }
+.fa-microphone::before { content: '🎤'; }
+.fa-mobile-screen::before { content: '📱'; }
+.fa-money-bill-trend-up::before { content: '📈'; }
+.fa-money-bill-transfer::before { content: '💸'; }
+.fa-network-wired::before { content: '🔌'; }
+.fa-paper-plane::before { content: '📨'; }
+.fa-people-group::before { content: '👥'; }
+.fa-phone::before { content: '📞'; }
+.fa-phone-arrow-down-left::before { content: '📲'; }
+.fa-phone-flip::before { content: '📞'; }
+.fa-phone-volume::before { content: '📞'; }
+.fa-plus::before { content: '+'; }
+.fa-rotate-left::before { content: '↩'; }
+.fa-scroll::before { content: '📜'; }
+.fa-server::before { content: '🖥'; }
+.fa-shield-check::before { content: '🛡'; }
+.fa-shield-exclamation::before { content: '⚠'; }
+.fa-shield-halved::before { content: '🛡'; }
+.fa-shield-heart::before { content: '🛡'; }
+.fa-sliders::before { content: '🎚'; }
+.fa-star::before { content: '⭐'; }
+.fa-timeline::before { content: '📅'; }
+.fa-tower-broadcast::before { content: '📡'; }
+.fa-triangle-exclamation::before { content: '⚠'; }
+.fa-trophy::before { content: '🏆'; }
+.fa-umbrella-beach::before { content: '🏖'; }
+.fa-user::before { content: '👤'; }
+.fa-user-circle::before { content: '👤'; }
+.fa-user-gear::before { content: '⚙'; }
+.fa-user-plus::before { content: '➕'; }
+.fa-user-tie::before { content: '👔'; }
+.fa-wand-magic-sparkles::before { content: '✨'; }
+.fa-wheelchair::before { content: '♿'; }
+.fa-xmark::before { content: '✕'; }
+.fa-angles-right::before { content: '»'; }
+.fa-book-open::before { content: '📖'; }
+.fa-whatsapp::before { content: '💬'; }
+.fa-person-walking::before { content: '🚶'; }
+.fa-rotate-left::before { content: '↩'; }
+</style>
+</head>
+<body style="display:flex;flex-direction:column;height:100vh;overflow:hidden">
+
+<!-- ══════════════════════════════ HEADER ══════════════════════════════ -->
+<header style="background:#080f1e;border-bottom:1px solid #1e293b;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;z-index:100;position:relative">
+
+  <!-- Logo -->
+  <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+    <div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ea580c);display:flex;align-items:center;justify-content:center;font-weight:900;color:#020617;font-size:18px;box-shadow:0 4px 12px rgba(245,158,11,.2)">L</div>
+    <div>
+      <div style="font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(90deg,#fbbf24,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Liberty Corporate</div>
+      <div style="font-size:9px;color:#475569;font-weight:600">Cognitive Contact Suite <span style="color:#14b8a6" class="ap">● AI v3 Online</span></div>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div style="position:relative;flex:1;min-width:180px;max-width:340px">
+    <i class="fa-solid fa-brain" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#14b8a6;font-size:12px" class="ap"></i>
+    <input type="text" id="search-input" placeholder="Search member ID, name, scheme..." onclick="toggleDD()"
+      style="width:100%;padding:8px 80px 8px 32px;background:#020617;border:1px solid #1e293b;border-radius:10px;font-size:11px;color:#e2e8f0;outline:none;transition:.2s"
+      onfocus="this.style.borderColor='#14b8a6'" onblur="this.style.borderColor='#1e293b'">
+    <span style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:8px;background:#042f2e;border:1px solid #0d9488;padding:2px 6px;border-radius:5px;color:#5eead4;font-weight:700;font-family:monospace">NEURAL</span>
+    <div id="dd" style="display:none;position:absolute;left:0;right:0;top:calc(100%+4px);background:#0f172a;border:1px solid #1e293b;border-radius:12px;overflow:hidden;z-index:200;box-shadow:0 16px 40px rgba(0,0,0,.6)">
+      <div style="padding:6px 12px;font-size:9px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.08em;background:#020617;border-bottom:1px solid #1e293b">Demo Pipelines — Select CTI Trigger</div>
+      <button onclick="loadM('9204125189083')" style="width:100%;text-align:left;padding:10px 12px;font-size:11px;background:transparent;border:none;color:#cbd5e1;cursor:pointer;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='transparent'">
+        <span>920412 5189 083 — <strong>Sipho Nkosi</strong></span><span style="font-size:8px;background:rgba(20,184,166,.1);border:1px solid rgba(20,184,166,.3);color:#14b8a6;padding:2px 6px;border-radius:20px;font-weight:700">Two-Pot Crisis</span>
+      </button>
+      <button onclick="loadM('8507230144087')" style="width:100%;text-align:left;padding:10px 12px;font-size:11px;background:transparent;border:none;color:#cbd5e1;cursor:pointer;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='transparent'">
+        <span>850723 0144 087 — <strong>Lerato Molefe</strong></span><span style="font-size:8px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#f59e0b;padding:2px 6px;border-radius:20px;font-weight:700">Retirement/SARS</span>
+      </button>
+      <button onclick="loadM('7111025099081')" style="width:100%;text-align:left;padding:10px 12px;font-size:11px;background:transparent;border:none;color:#cbd5e1;cursor:pointer;display:flex;justify-content:space-between;align-items:center" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='transparent'">
+        <span>711102 5099 081 — <strong>Sasol Corporate (HR)</strong></span><span style="font-size:8px;background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.3);color:#a855f7;padding:2px 6px;border-radius:20px;font-weight:700">Employer Risk</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Nav Tabs -->
+  <nav style="display:flex;gap:3px;flex-wrap:wrap;overflow:hidden">
+    <button class="nav-tab active" onclick="switchView('dashboard',this)" id="tab-dashboard"><i class="fa-solid fa-gauge-high" style="margin-right:4px"></i>Dashboard</button>
+    <button class="nav-tab" onclick="switchView('journey',this)" id="tab-journey"><i class="fa-solid fa-timeline" style="margin-right:4px"></i>Journey</button>
+    <button class="nav-tab" onclick="switchView('simulator',this)" id="tab-simulator"><i class="fa-solid fa-calculator" style="margin-right:4px"></i>Simulator</button>
+    <button class="nav-tab" onclick="switchView('mis',this)" id="tab-mis"><i class="fa-solid fa-chart-pie" style="margin-right:4px"></i>MIS</button>
+    <button class="nav-tab" onclick="switchView('quickactions',this)" id="tab-quickactions"><i class="fa-solid fa-bolt" style="margin-right:4px"></i>Quick Actions</button>
+    <button class="nav-tab" onclick="switchView('wrapup',this)" id="tab-wrapup"><i class="fa-solid fa-clipboard-check" style="margin-right:4px"></i>Wrap-Up</button>
+    <button class="nav-tab" onclick="switchView('language',this)" id="tab-language"><i class="fa-solid fa-language" style="margin-right:4px"></i>Language</button>
+    <button class="nav-tab" onclick="switchView('supervisor',this)" id="tab-supervisor"><i class="fa-solid fa-eye" style="margin-right:4px"></i>Supervisor</button>
+  </nav>
+
+  <!-- Header Right -->
+  <div style="display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0;flex-wrap:wrap">
+    <button onclick="openSysModal('mbs')" style="background:#1e3a5f;border:1px solid #1d4ed8;color:#93c5fd;font-size:9px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;transition:.2s" onmouseover="this.style.background='#1e40af'" onmouseout="this.style.background='#1e3a5f'"><i class="fa-solid fa-server" style="margin-right:4px"></i>MBS</button>
+    <button onclick="openMISModal()" style="background:#2d1b69;border:1px solid #7c3aed;color:#c4b5fd;font-size:9px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;transition:.2s" onmouseover="this.style.background='#4c1d95'" onmouseout="this.style.background='#2d1b69'"><i class="fa-solid fa-file-invoice" style="margin-right:4px"></i>MIS</button>
+    <div style="background:#020617;border:1px solid #1e293b;padding:5px 10px;border-radius:8px;font-size:9px;font-weight:700;color:#64748b;font-family:monospace">AHT <span style="color:#f59e0b" id="aht-live">03:15</span></div>
+    <div style="background:#042b22;border:1px solid #064e3b;padding:5px 10px;border-radius:8px;font-size:9px;font-weight:700;color:#34d399;display:flex;align-items:center;gap:5px"><span class="dot-ping dot-green"></span>AWS LIVE</div>
+    <div id="call-timer" style="background:#020617;border:1px solid #1e293b;padding:5px 10px;border-radius:8px;font-size:10px;font-weight:700;font-family:monospace;color:#94a3b8">00:00</div>
+    <button onclick="resetAll()" style="background:#1e293b;border:1px solid #334155;color:#64748b;font-size:9px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer">RESET</button>
+  </div>
+</header>
+
+<!-- ══════════════════════════════ TOAST ══════════════════════════════ -->
+<div id="toast" style="position:fixed;bottom:20px;right:20px;background:linear-gradient(135deg,#0d4429,#052e16);border:1px solid #15803d;color:#86efac;padding:12px 18px;border-radius:12px;font-size:11px;font-weight:700;z-index:1000;transition:all .4s;transform:translateY(80px);opacity:0;display:flex;align-items:center;gap:8px;max-width:320px;box-shadow:0 8px 32px rgba(0,0,0,.4)">
+  <i class="fa-solid fa-check-circle" style="color:#4ade80;font-size:14px;flex-shrink:0"></i>
+  <span id="toast-msg">Action executed</span>
+</div>
+
+<!-- ══════════════════════════════ MODAL ══════════════════════════════ -->
+<div id="modal" class="modal-bg" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+      <div><h3 id="modal-title" style="font-size:15px;font-weight:800;color:#f1f5f9"></h3><p id="modal-sub" style="font-size:11px;color:#64748b;margin-top:2px"></p></div>
+      <button onclick="closeModal()" style="background:#1e293b;border:none;color:#94a3b8;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ VIEW: DASHBOARD ══════════════════════════════ -->
+<div id="view-dashboard" class="view active" style="padding:14px;gap:14px;overflow-y:auto">
+
+  <!-- DEMO TOOLBAR -->
+  <div style="background:#0a0f1a;border:1px solid #1e293b;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px">
+    <span style="font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#334155;flex-shrink:0">DEMO TRIGGERS →</span>
+    <button onclick="loadM('9204125189083')" style="background:#042b22;border:1px solid #065f46;color:#34d399;font-size:9px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-phone-flip"></i> Sipho Nkosi <span style="background:#065f46;padding:1px 5px;border-radius:4px;font-size:7px">Two-Pot Crisis</span></button>
+    <button onclick="loadM('8507230144087')" style="background:#2a1e0a;border:1px solid #92400e;color:#fcd34d;font-size:9px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-phone-flip"></i> Lerato Molefe <span style="background:#451a03;padding:1px 5px;border-radius:4px;font-size:7px">Retirement/SARS</span></button>
+    <button onclick="loadM('7111025099081')" style="background:#1a0a2e;border:1px solid #5b21b6;color:#c4b5fd;font-size:9px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-building"></i> Sasol HR Desk <span style="background:#2d1b69;padding:1px 5px;border-radius:4px;font-size:7px">Employer Risk</span></button>
+    <div style="width:1px;height:20px;background:#1e293b;flex-shrink:0"></div>
+    <button onclick="if(window.CM){triggerFraudAlert()}else{toast('Load a member first')}" style="background:#2d0a12;border:1px solid #9f1239;color:#fda4af;font-size:9px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-shield-exclamation"></i> Trigger Fraud Alert</button>
+    <button onclick="if(window.CM&&window.CM.whisper){showWhisper(window.CM.whisper.msg,'warning')}else{showWhisper('⚡ Tip: Member may be distressed. Speak slowly, validate their concern, and use their preferred language before offering a solution.','warning')}" style="background:#042b22;border:1px solid #065f46;color:#34d399;font-size:9px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-headset"></i> Fire Whisperer</button>
+    <button onclick="switchView('simulator',document.getElementById('tab-simulator'))" style="background:#0c1a3a;border:1px solid #1d4ed8;color:#93c5fd;font-size:9px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-calculator"></i> Open Simulator</button>
+    <button onclick="switchView('supervisor',document.getElementById('tab-supervisor'))" style="background:#1a0a2e;border:1px solid #5b21b6;color:#c4b5fd;font-size:9px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-eye"></i> Supervisor View</button>
+    <span style="margin-left:auto;font-size:8px;color:#1e293b;font-style:italic">One-click demo scenarios</span>
+  </div>
+  <div style="display:grid;grid-template-columns:260px 1fr 240px;gap:14px;min-height:0">
+
+    <!-- COL 1: CTI Identity -->
+    <div style="display:flex;flex-direction:column;gap:12px" id="cti-panel">
+      <div class="card" style="border-color:#1e293b">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#14b8a6;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-phone-volume ap"></i> CTI Live</span>
+          <button onclick="triggerFraudAlert()" id="btn-fraud" title="Simulate fraud detection" style="background:#2d0a12;border:1px solid #9f1239;color:#fda4af;font-size:8px;font-weight:800;padding:3px 8px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:3px;opacity:.35;pointer-events:none;transition:all .2s" onmouseover="this.style.background='#4c0519'" onmouseout="this.style.background='#2d0a12'"><i class="fa-solid fa-shield-exclamation"></i> FRAUD SIM</button>
+        </div>
+        <div style="text-align:center;background:#020617;border-radius:12px;border:1px solid #1e293b;padding:16px;margin-bottom:12px">
+          <div id="avatar" style="width:60px;height:60px;border-radius:50%;background:#0f172a;border:2px solid #334155;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;transition:all .4s">
+            <i id="avatar-icon" class="fa-solid fa-headset" style="font-size:22px;color:#475569"></i>
+          </div>
+
+        <!-- AUDIO DEMO PLAYER -->
+        <div id="audio-player" style="display:none;background:#020617;border:1px solid #0d9488;border-radius:10px;padding:10px;margin-bottom:10px">
+          <div style="font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#14b8a6;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between">
+            <span>&#127908; LIVE CALL AUDIO SIM</span>
+            <span id="audio-status" style="color:#475569;font-size:7px">READY</span>
+          </div>
+          <div id="waveform" style="display:flex;align-items:center;gap:2px;height:28px;margin-bottom:8px;padding:0 2px">
+            <div style="flex:1;background:#1e293b;height:3px;border-radius:2px"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button id="btn-play" onclick="toggleAudio()" style="background:#0d9488;border:none;color:#020617;font-size:9px;font-weight:800;padding:5px 10px;border-radius:7px;cursor:pointer;min-width:72px;display:flex;align-items:center;justify-content:center;gap:4px">
+              ▶ <span id="play-label">Play Call</span>
+            </button>
+            <button onclick="stopAudio()" style="background:#1e293b;border:1px solid #334155;color:#64748b;font-size:9px;font-weight:700;padding:5px 8px;border-radius:7px;cursor:pointer">■</button>
+            <div style="flex:1;background:#1e293b;border-radius:3px;height:4px;overflow:hidden"><div id="audio-progress" style="background:#14b8a6;height:100%;width:0%;transition:width .5s"></div></div>
+            <span id="audio-time" style="font-size:8px;font-family:monospace;color:#475569;white-space:nowrap">0:00</span>
+          </div>
+          <div style="margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span style="font-size:8px;color:#475569">Voice:</span>
+            <select id="voice-select" style="background:#0f172a;border:1px solid #1e293b;color:#94a3b8;font-size:8px;padding:2px 6px;border-radius:5px;outline:none;flex:1;min-width:80px"></select>
+            <span style="font-size:8px;color:#475569">Speed:</span>
+            <select id="rate-select" style="background:#0f172a;border:1px solid #1e293b;color:#94a3b8;font-size:8px;padding:2px 5px;border-radius:5px;outline:none">
+              <option value="0.65">Slow</option>
+              <option value="0.82" selected>Normal</option>
+              <option value="1.0">Fast</option>
+            </select>
+          </div>
+        </div>
+
+          <div id="cname" style="font-size:14px;font-weight:800;color:#f1f5f9">Awaiting Stream...</div>
+          <div id="ctype" style="font-size:9px;color:#475569;margin-top:2px">Line Listening Ready</div>
+          <div id="vbadge" style="margin-top:8px;display:inline-flex;align-items:center;gap:4px;background:#0f172a;color:#475569;font-size:8px;font-weight:800;padding:3px 10px;border-radius:20px;border:1px solid #1e293b;letter-spacing:.06em">
+            <i class="fa-solid fa-fingerprint"></i> IDENTITY PENDING
+          </div>
+        </div>
+        <div style="space-y:8px;font-size:10px">
+          <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #0f172a"><span style="color:#64748b">CLI:</span><span id="m-phone" style="font-family:monospace;color:#e2e8f0;font-weight:600">—</span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #0f172a"><span style="color:#64748b">SA ID:</span><span id="m-id" style="font-family:monospace;color:#e2e8f0;font-weight:600">—</span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #0f172a"><span style="color:#64748b">Scheme:</span><span id="m-scheme" style="color:#f59e0b;font-weight:700;font-size:9px;text-align:right;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #0f172a"><span style="color:#64748b">Scheme ID:</span><span id="m-sid" style="font-family:monospace;color:#94a3b8">—</span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="color:#64748b">Language:</span><span id="m-lang" style="color:#e2e8f0;font-weight:700;background:#020617;padding:1px 6px;border-radius:5px;border:1px solid #1e293b;font-size:9px">—</span></div>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid #1e293b">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:9px;color:#64748b;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-shield-halved" style="color:#14b8a6"></i> Risk Score:</span><span id="m-risk" style="font-size:9px;font-weight:700;color:#475569;font-family:monospace">—</span></div>
+            <div style="background:#020617;border-radius:3px;height:4px;overflow:hidden"><div id="risk-bar" style="height:100%;width:0%;background:#334155;transition:width .8s ease;border-radius:3px"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Beneficiaries SSP -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#3b82f6;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-people-group"></i> SSP Beneficiaries</span>
+          <button id="btn-ben" disabled onclick="openBenModal()" style="font-size:8px;background:#1e3a5f;border:1px solid rgba(59,130,246,.3);color:#93c5fd;padding:2px 8px;border-radius:6px;cursor:pointer;font-weight:700;opacity:.3;transition:.2s">View All</button>
+        </div>
+        <div id="ben-mini" style="font-size:9px;color:#475569;font-style:italic">No member loaded</div>
+      </div>
+
+      <!-- Horizon Workflow -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#a855f7;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-diagram-project"></i> Horizon Workflow</span>
+          <button id="btn-hz" disabled onclick="openHorizonModal()" style="font-size:8px;background:#2d1b69;border:1px solid rgba(168,85,247,.3);color:#c4b5fd;padding:2px 8px;border-radius:6px;cursor:pointer;font-weight:700;opacity:.3;transition:.2s">Open</button>
+        </div>
+        <div id="hz-mini" style="font-size:9px;color:#475569;font-style:italic">No active workflows</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button onclick="loadM('9204125189083')" style="background:linear-gradient(135deg,#0d9488,#059669);color:#020617;font-size:9px;font-weight:800;padding:9px;border-radius:10px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px"><i class="fa-solid fa-phone-flip"></i> Fire AWS</button>
+        <button onclick="resetAll()" style="background:#0f172a;border:1px solid #1e293b;color:#64748b;font-size:9px;font-weight:700;padding:9px;border-radius:10px;cursor:pointer">Reset</button>
+      </div>
+    </div>
+
+    <!-- COL 2: Financials + AI Copilot + Whisperer + Fraud -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+
+      <!-- Financials -->
+      <div class="card">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;gap:6px"><i class="fa-solid fa-money-bill-trend-up" style="color:#f59e0b"></i> Two-Pot Split & Fund Liquidity (ZAR)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px">
+          <div class="card-sm" style="text-align:center">
+            <div style="font-size:8px;color:#64748b;text-transform:uppercase;font-weight:700;margin-bottom:4px">Total Balance</div>
+            <div id="v-total" style="font-size:18px;font-weight:900;color:#f59e0b;font-family:monospace">R 0.00</div>
+            <div style="font-size:7px;color:#10b981;margin-top:3px"><i class="fa-solid fa-chart-line"></i> Compounded</div>
+          </div>
+          <div class="card-sm" style="border-left:2px solid #0d9488">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:8px;color:#64748b;font-weight:700">Savings Box</span><span style="font-size:7px;color:#14b8a6;background:#042f2e;border:1px solid #0d9488;padding:1px 5px;border-radius:4px">Accessible</span></div>
+            <div id="v-save" style="font-size:16px;font-weight:900;color:#14b8a6;font-family:monospace">R 0.00</div>
+          </div>
+          <div class="card-sm" style="border-left:2px solid #9f1239">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:8px;color:#64748b;font-weight:700">Retirement Box</span><span style="font-size:7px;color:#f43f5e;background:#2d0a12;border:1px solid #9f1239;padding:1px 5px;border-radius:4px">Locked</span></div>
+            <div id="v-ret" style="font-size:16px;font-weight:900;color:#f43f5e;font-family:monospace">R 0.00</div>
+          </div>
+          <div class="card-sm" style="border-left:2px solid #334155">
+            <div style="font-size:8px;color:#64748b;font-weight:700;margin-bottom:4px">Vested Capital</div>
+            <div style="font-size:7px;color:#475569;margin-bottom:4px">Pre-Sept legislation</div>
+            <div id="v-vest" style="font-size:16px;font-weight:900;color:#94a3b8;font-family:monospace">R 0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FEATURE 02: Churn & Risk Scanner -->
+      <div class="card" id="churn-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#a855f7;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-brain ap"></i> Predictive Risk Scanner</span>
+          <span id="churn-status" style="font-size:8px;font-family:monospace;background:#020617;border:1px solid #1e293b;color:#475569;padding:2px 8px;border-radius:5px;font-weight:700">IDLE</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px">
+          <div class="card-sm" style="text-align:center">
+            <div style="font-size:8px;color:#64748b;font-weight:700;margin-bottom:6px">Churn Risk</div>
+            <div id="churn-pct" style="font-size:22px;font-weight:900;font-family:monospace;color:#475569">—</div>
+            <div id="churn-lbl" style="font-size:8px;color:#475569;margin-top:2px">Not loaded</div>
+          </div>
+          <div class="card-sm" style="text-align:center">
+            <div style="font-size:8px;color:#64748b;font-weight:700;margin-bottom:6px">Lapse Risk</div>
+            <div id="lapse-pct" style="font-size:22px;font-weight:900;font-family:monospace;color:#475569">—</div>
+            <div id="lapse-lbl" style="font-size:8px;color:#475569;margin-top:2px">Not loaded</div>
+          </div>
+          <div class="card-sm" style="text-align:center">
+            <div style="font-size:8px;color:#64748b;font-weight:700;margin-bottom:6px">Upsell Signal</div>
+            <div id="upsell-icon" style="font-size:22px;margin:2px 0;color:#475569">—</div>
+            <div id="upsell-lbl" style="font-size:8px;color:#475569">Not loaded</div>
+          </div>
+          <div class="card-sm" style="text-align:center">
+            <div style="font-size:8px;color:#64748b;font-weight:700;margin-bottom:6px">Retention Action</div>
+            <div id="retain-action" style="font-size:9px;font-weight:700;color:#475569;line-height:1.3">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Copilot -->
+      <div class="card" style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-wand-magic-sparkles" style="color:#a855f7"></i> Autonomous AI Copilot</span>
+          <span id="ai-status" style="font-size:8px;font-family:monospace;background:#020617;border:1px solid #1e293b;color:#475569;padding:2px 8px;border-radius:5px;font-weight:700">IDLE</span>
+        </div>
+        <div style="background:#020617;border:1px solid #1e293b;border-radius:10px;padding:10px;margin-bottom:10px;height:60px;overflow-y:auto">
+          <div style="font-size:8px;color:#334155;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Live Voice-to-Text</div>
+          <div id="transcript" style="font-size:10px;font-family:monospace;color:#64748b;font-style:italic">Waiting for call connection...</div>
+        </div>
+
+        <!-- FEATURE 01: AI WHISPERER -->
+        <div id="whisper-zone" style="margin-bottom:10px;min-height:20px"></div>
+
+        <!-- FEATURE 07: FRAUD ALERT ZONE -->
+        <div id="fraud-zone" style="margin-bottom:10px;min-height:20px"></div>
+
+        <div style="background:linear-gradient(135deg,rgba(88,28,135,.2),rgba(2,6,23,.5));border:1px solid rgba(168,85,247,.3);border-radius:10px;padding:12px">
+          <div style="font-size:8px;font-weight:800;text-transform:uppercase;color:#a855f7;letter-spacing:.09em;margin-bottom:6px"><i class="fa-solid fa-bolt-lightning"></i> Script Suggestion Engine</div>
+          <p id="ai-script" style="font-size:11px;color:#94a3b8;line-height:1.6">Load a member to activate Next Best Action prompts.</p>
+        </div>
+        <div id="ai-btns" style="margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;display:flex;gap:6px;flex-wrap:wrap;opacity:.3;pointer-events:none;transition:all .3s">
+          <button onclick="doAction('sars')" style="background:rgba(88,28,135,.3);border:1px solid rgba(168,85,247,.4);color:#c4b5fd;font-size:9px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-file-invoice-dollar"></i> SARS Override</button>
+          <button onclick="doAction('wa')" style="background:rgba(5,46,22,.4);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;font-size:9px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-brands fa-whatsapp"></i> WhatsApp Drop</button>
+          <button onclick="doAction('email')" style="background:rgba(30,58,95,.3);border:1px solid rgba(59,130,246,.3);color:#93c5fd;font-size:9px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-envelope"></i> Email Summary</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- COL 3: Sentiment + Claims -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <!-- Sentiment -->
+      <div class="card">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:8px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-heart-pulse" style="color:#f43f5e"></i> Sentiment Radar</div>
+        <div class="card-sm" style="display:flex;align-items:center;justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div id="sent-icon" style="width:36px;height:36px;border-radius:8px;background:#0f172a;border:1px solid #1e293b;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .4s"><i class="fa-solid fa-face-meh" style="color:#475569"></i></div>
+            <div><div id="sent-txt" style="font-size:10px;font-weight:700;color:#64748b">Analyzing</div><div style="font-size:8px;color:#334155;font-family:monospace">Voice stress tracker</div></div>
+          </div>
+          <div id="sent-pct" style="font-size:14px;font-weight:900;font-family:monospace;color:#475569">—</div>
+        </div>
+        <!-- Sentiment History Mini Chart -->
+        <div style="margin-top:8px;display:flex;align-items:flex-end;gap:2px;height:24px" id="sent-history">
+          <div style="flex:1;background:#1e293b;border-radius:2px;height:30%"></div>
+          <div style="flex:1;background:#1e293b;border-radius:2px;height:30%"></div>
+          <div style="flex:1;background:#1e293b;border-radius:2px;height:30%"></div>
+          <div style="flex:1;background:#1e293b;border-radius:2px;height:30%"></div>
+          <div style="flex:1;background:#1e293b;border-radius:2px;height:30%"></div>
+          <div style="flex:1;background:#1e293b;border-radius:2px;height:30%"></div>
+          <div style="flex:1;background:#1e293b;border-radius:2px;height:30%"></div>
+        </div>
+      </div>
+
+      <!-- Claims -->
+      <div class="card" style="flex:1">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-network-wired" style="color:#3b82f6"></i> Claims Pipeline</div>
+        <div id="claims-box" style="display:flex;flex-direction:column;gap:8px">
+          <p style="font-size:9px;color:#334155;text-align:center;padding:24px 0;font-style:italic">No record selected</p>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;display:flex;flex-direction:column;gap:6px">
+          <button id="btn-sms" disabled onclick="doAction('sms')" style="background:#020617;border:1px solid #1e293b;color:#94a3b8;font-size:9px;font-weight:700;padding:8px 10px;border-radius:9px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;opacity:.3;transition:.2s"><span><i class="fa-solid fa-comment-sms" style="color:#a855f7;margin-right:6px"></i>Omnichannel SMS</span><i class="fa-solid fa-angles-right" style="font-size:8px;color:#334155"></i></button>
+          <button id="btn-crm" disabled onclick="doAction('crm')" style="background:#020617;border:1px solid #1e293b;color:#94a3b8;font-size:9px;font-weight:700;padding:8px 10px;border-radius:9px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;opacity:.3;transition:.2s"><span><i class="fa-solid fa-database" style="color:#3b82f6;margin-right:6px"></i>CRM Write-back</span><i class="fa-solid fa-angles-right" style="font-size:8px;color:#334155"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ VIEW: MEMBER JOURNEY (FEATURE 03) ══════════════════════════════ -->
+<div id="view-journey" class="view" style="padding:16px;overflow-y:auto">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+    <div>
+      <h2 style="font-size:16px;font-weight:800;color:#f1f5f9">360° Member Lifetime Journey</h2>
+      <p style="font-size:11px;color:#64748b;margin-top:2px">Every touchpoint, every channel, every year — unified on one axis</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap" id="journey-filters">
+      <button onclick="filterJourney('all',this)" style="font-size:9px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer;background:#0f4c41;color:#5eead4;border:1px solid #0d9488">All Events</button>
+      <button onclick="filterJourney('call',this)" style="font-size:9px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer;background:#0f172a;color:#64748b;border:1px solid #1e293b">Calls</button>
+      <button onclick="filterJourney('claim',this)" style="font-size:9px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer;background:#0f172a;color:#64748b;border:1px solid #1e293b">Claims</button>
+      <button onclick="filterJourney('admin',this)" style="font-size:9px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer;background:#0f172a;color:#64748b;border:1px solid #1e293b">Admin</button>
+      <button onclick="filterJourney('payment',this)" style="font-size:9px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer;background:#0f172a;color:#64748b;border:1px solid #1e293b">Payments</button>
+    </div>
+  </div>
+  <div id="journey-member-badge" style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:11px;color:#475569;font-style:italic">Load a member to view their lifetime journey</div>
+  <div id="journey-timeline" style="display:flex;flex-direction:column;gap:0"></div>
+</div>
+
+<!-- ══════════════════════════════ VIEW: SIMULATOR (FEATURE 04) ══════════════════════════════ -->
+<div id="view-simulator" class="view" style="padding:16px;overflow-y:auto">
+  <div style="margin-bottom:16px">
+    <h2 style="font-size:16px;font-weight:800;color:#f1f5f9">Two-Pot What-If Financial Simulator</h2>
+    <p style="font-size:11px;color:#64748b;margin-top:2px">Model withdrawal scenarios live — show members the real impact of their decisions</p>
+  </div>
+  <div style="display:grid;grid-template-columns:340px 1fr;gap:16px">
+    <!-- Controls -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#14b8a6;margin-bottom:12px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-sliders"></i> Withdrawal Parameters</div>
+
+        <div style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px"><label style="font-size:10px;color:#94a3b8;font-weight:600">Withdrawal Amount</label><span id="sim-amount-val" style="font-size:11px;font-weight:800;color:#14b8a6;font-family:monospace">R 50,000</span></div>
+          <input type="range" class="sim-slider" id="sim-amount" min="2000" max="350000" step="1000" value="50000" oninput="updateSim()">
+          <div style="display:flex;justify-content:space-between;margin-top:2px;font-size:8px;color:#334155"><span>R 2,000</span><span id="sim-max-label">R 350,000</span></div>
+        </div>
+
+        <div style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px"><label style="font-size:10px;color:#94a3b8;font-weight:600">Current Age</label><span id="sim-age-val" style="font-size:11px;font-weight:800;color:#f59e0b;font-family:monospace">34 years</span></div>
+          <input type="range" class="sim-slider" id="sim-age" min="18" max="64" step="1" value="34" oninput="updateSim()">
+          <div style="display:flex;justify-content:space-between;margin-top:2px;font-size:8px;color:#334155"><span>18</span><span>64</span></div>
+        </div>
+
+        <div style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px"><label style="font-size:10px;color:#94a3b8;font-weight:600">Annual Growth Rate</label><span id="sim-rate-val" style="font-size:11px;font-weight:800;color:#a855f7;font-family:monospace">10.5%</span></div>
+          <input type="range" class="sim-slider" id="sim-rate" min="4" max="18" step="0.5" value="10.5" oninput="updateSim()">
+          <div style="display:flex;justify-content:space-between;margin-top:2px;font-size:8px;color:#334155"><span>4%</span><span>18%</span></div>
+        </div>
+
+        <div style="margin-bottom:6px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px"><label style="font-size:10px;color:#94a3b8;font-weight:600">Monthly Contribution</label><span id="sim-contrib-val" style="font-size:11px;font-weight:800;color:#3b82f6;font-family:monospace">R 8,500</span></div>
+          <input type="range" class="sim-slider" id="sim-contrib" min="500" max="50000" step="500" value="8500" oninput="updateSim()">
+          <div style="display:flex;justify-content:space-between;margin-top:2px;font-size:8px;color:#334155"><span>R 500</span><span>R 50,000</span></div>
+        </div>
+      </div>
+
+      <!-- SARS Tax Calculation -->
+      <div class="card" style="border-color:#7c3aed">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#a855f7;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-file-shield"></i> SARS Tax Impact</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="card-sm"><div style="font-size:8px;color:#64748b;margin-bottom:3px">Gross Withdrawal</div><div id="tax-gross" style="font-size:14px;font-weight:800;font-family:monospace;color:#f1f5f9">—</div></div>
+          <div class="card-sm"><div style="font-size:8px;color:#64748b;margin-bottom:3px">Tax Rate (SARS)</div><div id="tax-rate" style="font-size:14px;font-weight:800;font-family:monospace;color:#f43f5e">—</div></div>
+          <div class="card-sm"><div style="font-size:8px;color:#64748b;margin-bottom:3px">Tax Payable</div><div id="tax-payable" style="font-size:14px;font-weight:800;font-family:monospace;color:#f43f5e">—</div></div>
+          <div class="card-sm" style="border:1px solid #065f46"><div style="font-size:8px;color:#064e3b;margin-bottom:3px">Net to Member</div><div id="tax-net" style="font-size:14px;font-weight:800;font-family:monospace;color:#10b981">—</div></div>
+        </div>
+        <div style="margin-top:8px;padding:8px;background:#020617;border-radius:8px;font-size:9px;color:#64748b;border:1px solid #1e293b">
+          <i class="fa-solid fa-circle-info" style="color:#3b82f6;margin-right:4px"></i>
+          <span id="tax-note">Enter parameters to calculate SARS directive impact</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <!-- Key Outputs -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+        <div class="card" style="text-align:center;border-color:#0d9488">
+          <div style="font-size:8px;color:#64748b;font-weight:700;text-transform:uppercase;margin-bottom:6px">Retirement at 65 (Without Withdrawal)</div>
+          <div id="sim-without" style="font-size:22px;font-weight:900;font-family:monospace;color:#14b8a6">—</div>
+          <div style="font-size:8px;color:#14b8a6;margin-top:3px">Projected value</div>
+        </div>
+        <div class="card" style="text-align:center;border-color:#9f1239">
+          <div style="font-size:8px;color:#64748b;font-weight:700;text-transform:uppercase;margin-bottom:6px">Retirement at 65 (With Withdrawal)</div>
+          <div id="sim-with" style="font-size:22px;font-weight:900;font-family:monospace;color:#f43f5e">—</div>
+          <div style="font-size:8px;color:#f43f5e;margin-top:3px">After withdrawal impact</div>
+        </div>
+        <div class="card" style="text-align:center;border-color:#7c3aed">
+          <div style="font-size:8px;color:#64748b;font-weight:700;text-transform:uppercase;margin-bottom:6px">Projected Shortfall</div>
+          <div id="sim-shortfall" style="font-size:22px;font-weight:900;font-family:monospace;color:#a855f7">—</div>
+          <div id="sim-breakeven" style="font-size:8px;color:#64748b;margin-top:3px">—</div>
+        </div>
+      </div>
+
+      <!-- Projection Chart -->
+      <div class="card" style="flex:1">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:12px;display:flex;align-items:center;gap:6px;justify-content:space-between">
+          <span><i class="fa-solid fa-chart-area" style="color:#14b8a6;margin-right:4px"></i> Fund Growth Projection (to Age 65)</span>
+          <div style="display:flex;gap:10px;font-size:8px;font-weight:700"><span style="color:#14b8a6">● Without withdrawal</span><span style="color:#f43f5e">● With withdrawal</span></div>
+        </div>
+        <div style="position:relative;height:200px">
+          <canvas id="sim-chart" style="width:100%;height:100%"></canvas>
+        </div>
+        <div style="margin-top:10px;padding:10px;background:#020617;border-radius:8px;border:1px solid #1e293b">
+          <div id="sim-advice" style="font-size:11px;color:#94a3b8;line-height:1.6">Adjust the sliders to model different withdrawal scenarios. Results update in real time.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ VIEW: MIS ANALYTICS (FEATURE 02 extended) ══════════════════════════════ -->
+<div id="view-mis" class="view" style="padding:16px;overflow-y:auto">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+    <div>
+      <h2 style="font-size:16px;font-weight:800;color:#f1f5f9">MIS Analytics Dashboard</h2>
+      <p style="font-size:11px;color:#64748b;margin-top:2px">Contact Centre Intelligence · Real-time · <span style="color:#14b8a6;font-family:monospace">29 May 2026</span></p>
+    </div>
+    <div style="display:flex;gap:8px">
+      <select style="background:#0f172a;border:1px solid #1e293b;color:#94a3b8;font-size:10px;padding:6px 10px;border-radius:8px;outline:none"><option>Today</option><option>This Week</option><option>This Month</option><option>This Quarter</option></select>
+      <button onclick="toast('MIS report package queued for PDF export · Check your email in 2 mins')" style="background:#0d9488;border:none;color:#020617;font-size:9px;font-weight:800;padding:6px 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:4px"><i class="fa-solid fa-download"></i> Export</button>
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-bottom:14px">
+    <div class="card-sm" style="text-align:center"><div style="font-size:20px;font-weight:900;color:#14b8a6;font-family:monospace">347</div><div style="font-size:8px;color:#64748b;text-transform:uppercase;font-weight:700;margin-top:2px">Total Calls</div><div style="font-size:8px;color:#10b981;margin-top:3px">↑ 12%</div></div>
+    <div class="card-sm" style="text-align:center"><div style="font-size:20px;font-weight:900;color:#10b981;font-family:monospace">289</div><div style="font-size:8px;color:#64748b;text-transform:uppercase;font-weight:700;margin-top:2px">Resolved</div><div style="font-size:8px;color:#10b981;margin-top:3px">83.3% FCR</div></div>
+    <div class="card-sm" style="text-align:center"><div style="font-size:20px;font-weight:900;color:#f59e0b;font-family:monospace">58</div><div style="font-size:8px;color:#64748b;text-transform:uppercase;font-weight:700;margin-top:2px">Escalated</div><div style="font-size:8px;color:#f43f5e;margin-top:3px">↑ 4 today</div></div>
+    <div class="card-sm" style="text-align:center"><div style="font-size:20px;font-weight:900;color:#a855f7;font-family:monospace">03:42</div><div style="font-size:8px;color:#64748b;text-transform:uppercase;font-weight:700;margin-top:2px">Avg AHT</div><div style="font-size:8px;color:#f59e0b;margin-top:3px">Target 03:15</div></div>
+    <div class="card-sm" style="text-align:center"><div style="font-size:20px;font-weight:900;color:#f43f5e;font-family:monospace">4.6</div><div style="font-size:8px;color:#64748b;text-transform:uppercase;font-weight:700;margin-top:2px">CSAT</div><div style="font-size:8px;color:#10b981;margin-top:3px">of 5.0</div></div>
+    <div class="card-sm" style="text-align:center"><div style="font-size:20px;font-weight:900;color:#3b82f6;font-family:monospace">00:48</div><div style="font-size:8px;color:#64748b;text-transform:uppercase;font-weight:700;margin-top:2px">Avg Wait</div><div style="font-size:8px;color:#10b981;margin-top:3px">↓ 12s</div></div>
+    <div class="card-sm" style="text-align:center"><div style="font-size:20px;font-weight:900;color:#f97316;font-family:monospace">12</div><div style="font-size:8px;color:#64748b;text-transform:uppercase;font-weight:700;margin-top:2px">Agents</div><div style="font-size:8px;color:#64748b;margin-top:3px">2 on break</div></div>
+    <div class="card-sm" style="text-align:center"><div style="font-size:20px;font-weight:900;color:#5eead4;font-family:monospace">+73</div><div style="font-size:8px;color:#64748b;text-transform:uppercase;font-weight:700;margin-top:2px">NPS</div><div style="font-size:8px;color:#10b981;margin-top:3px">↑ 5pts</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-bottom:14px">
+    <!-- Volume chart -->
+    <div class="card">
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between">
+        <span><i class="fa-solid fa-chart-area" style="color:#14b8a6;margin-right:5px"></i>Hourly Volume & Resolution</span>
+        <div style="display:flex;gap:10px;font-size:8px"><span style="color:#14b8a6">● Calls</span><span style="color:#10b981">● Resolved</span></div>
+      </div>
+      <div style="position:relative;height:100px">
+        <svg viewBox="0 0 500 100" style="width:100%;height:100%" preserveAspectRatio="none">
+          <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#14b8a6" stop-opacity=".25"/><stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity=".15"/><stop offset="100%" stop-color="#10b981" stop-opacity="0"/></linearGradient></defs>
+          <path d="M0,90 L50,75 L100,60 L150,40 L200,28 L250,18 L300,32 L350,22 L400,38 L450,20 L500,28 L500,100 L0,100Z" fill="url(#g1)"/>
+          <path d="M0,90 L50,75 L100,60 L150,40 L200,28 L250,18 L300,32 L350,22 L400,38 L450,20 L500,28" fill="none" stroke="#14b8a6" stroke-width="2"/>
+          <path d="M0,92 L50,80 L100,68 L150,50 L200,38 L250,28 L300,44 L350,32 L400,50 L450,30 L500,38 L500,100 L0,100Z" fill="url(#g2)"/>
+          <path d="M0,92 L50,80 L100,68 L150,50 L200,38 L250,28 L300,44 L350,32 L400,50 L450,30 L500,38" fill="none" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3,2"/>
+        </svg>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:7px;color:#334155;margin-top:4px"><span>08h</span><span>09h</span><span>10h</span><span>11h</span><span>12h</span><span>13h</span><span>14h</span><span>15h</span><span>16h</span><span>17h</span><span>18h</span></div>
+    </div>
+
+    <!-- Category breakdown -->
+    <div class="card">
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-chart-pie" style="color:#a855f7"></i>Call Categories</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div><div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:2px"><span style="color:#94a3b8">Two-Pot Queries</span><span style="color:#f1f5f9;font-weight:700">34%</span></div><div style="background:#020617;height:5px;border-radius:3px"><div style="background:#14b8a6;height:100%;border-radius:3px;width:34%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:2px"><span style="color:#94a3b8">Retirement/SARS</span><span style="color:#f1f5f9;font-weight:700">22%</span></div><div style="background:#020617;height:5px;border-radius:3px"><div style="background:#f59e0b;height:100%;border-radius:3px;width:22%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:2px"><span style="color:#94a3b8">Admin/Debit Orders</span><span style="color:#f1f5f9;font-weight:700">18%</span></div><div style="background:#020617;height:5px;border-radius:3px"><div style="background:#3b82f6;height:100%;border-radius:3px;width:18%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:2px"><span style="color:#94a3b8">Claims/Payouts</span><span style="color:#f1f5f9;font-weight:700">14%</span></div><div style="background:#020617;height:5px;border-radius:3px"><div style="background:#a855f7;height:100%;border-radius:3px;width:14%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:2px"><span style="color:#94a3b8">Complaints/TCF</span><span style="color:#f1f5f9;font-weight:700">7%</span></div><div style="background:#020617;height:5px;border-radius:3px"><div style="background:#f43f5e;height:100%;border-radius:3px;width:7%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:2px"><span style="color:#94a3b8">Other</span><span style="color:#f1f5f9;font-weight:700">5%</span></div><div style="background:#020617;height:5px;border-radius:3px"><div style="background:#64748b;height:100%;border-radius:3px;width:5%"></div></div></div>
+      </div>
+    </div>
+
+    <!-- CSAT + SLA -->
+    <div class="card">
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-star" style="color:#f59e0b"></i>CSAT & SLA</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+        <div class="card-sm" style="text-align:center"><div style="font-size:16px;font-weight:900;color:#14b8a6">4.6/5</div><div style="font-size:7px;color:#64748b">Overall CSAT</div></div>
+        <div class="card-sm" style="text-align:center"><div style="font-size:16px;font-weight:900;color:#a855f7">+73</div><div style="font-size:7px;color:#64748b">NPS Score</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="display:flex;justify-content:space-between;font-size:9px;padding:4px 8px;background:#020617;border-radius:6px"><span style="color:#94a3b8">Service Level (20s)</span><span style="color:#10b981;font-weight:700">92.1% ✓</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;padding:4px 8px;background:#020617;border-radius:6px"><span style="color:#94a3b8">Abandon Rate</span><span style="color:#10b981;font-weight:700">2.3% ✓</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;padding:4px 8px;background:#020617;border-radius:6px"><span style="color:#94a3b8">AHT Compliance</span><span style="color:#f59e0b;font-weight:700">78% ⚠</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;padding:4px 8px;background:#020617;border-radius:6px"><span style="color:#94a3b8">POPIA Compliance</span><span style="color:#10b981;font-weight:700">100% ✓</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;padding:4px 8px;background:#020617;border-radius:6px"><span style="color:#94a3b8">FCR Rate</span><span style="color:#10b981;font-weight:700">83.3% ✓</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div class="card">
+    <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-trophy" style="color:#f59e0b"></i>Agent Leaderboard — Today</div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
+      <div style="background:#2a1e0a;border:1px solid #92400e;border-radius:10px;padding:10px;text-align:center"><div style="font-size:16px;margin-bottom:4px">🏆</div><div style="font-size:10px;font-weight:700;color:#fcd34d">Thandi Mokoena</div><div style="font-size:8px;color:#92400e;margin-top:2px">34 calls · 97% FCR · 4.9★</div></div>
+      <div class="card-sm" style="text-align:center"><div style="width:28px;height:28px;border-radius:50%;background:rgba(20,184,166,.15);color:#14b8a6;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 4px">SV</div><div style="font-size:10px;font-weight:700;color:#e2e8f0">Sipho van Wyk</div><div style="font-size:8px;color:#64748b;margin-top:2px">29 calls · 93% FCR</div></div>
+      <div class="card-sm" style="text-align:center"><div style="width:28px;height:28px;border-radius:50%;background:rgba(168,85,247,.15);color:#a855f7;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 4px">LN</div><div style="font-size:10px;font-weight:700;color:#e2e8f0">Lerato Nkosi</div><div style="font-size:8px;color:#64748b;margin-top:2px">27 calls · 89% FCR</div></div>
+      <div class="card-sm" style="text-align:center"><div style="width:28px;height:28px;border-radius:50%;background:rgba(59,130,246,.15);color:#3b82f6;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 4px">MP</div><div style="font-size:10px;font-weight:700;color:#e2e8f0">Melanie Patel</div><div style="font-size:8px;color:#64748b;margin-top:2px">25 calls · 88% FCR</div></div>
+      <div class="card-sm" style="text-align:center;opacity:.5"><div style="width:28px;height:28px;border-radius:50%;background:#1e293b;color:#475569;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 4px">You</div><div style="font-size:10px;font-weight:700;color:#64748b">You</div><div style="font-size:8px;color:#334155;margin-top:2px">12 calls · 83% FCR</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ VIEW: QUICK ACTIONS ══════════════════════════════ -->
+<div id="view-quickactions" class="view" style="padding:16px;overflow-y:auto">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+    <div><h2 style="font-size:16px;font-weight:800;color:#f1f5f9">Quick Action Centre</h2><p style="font-size:11px;color:#64748b;margin-top:2px">Zero-transaction resolution engine · Auto-logged to CRM · No calculation required</p></div>
+    <div id="qa-badge" style="background:#0f172a;border:1px solid #1e293b;border-radius:9px;padding:8px 12px;font-size:10px;color:#475569;display:flex;align-items:center;gap:6px"><i class="fa-solid fa-user-circle" style="color:#334155"></i><span id="qa-name">No member loaded</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #1e293b">
+        <div style="width:28px;height:28px;border-radius:8px;background:rgba(59,130,246,.15);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-user-gear" style="color:#3b82f6;font-size:12px"></i></div>
+        <div><div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#3b82f6">Account Admin</div><div style="font-size:8px;color:#475569">Profile & record updates</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px" id="qa-admin">
+        <div class="qa-card" onclick="execQA(this,'Change Residential Address')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-location-dot" style="color:#3b82f6;width:12px"></i>Change Address</span><button style="font-size:8px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:#93c5fd;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Update Email Address')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-envelope" style="color:#3b82f6;width:12px"></i>Update Email</span><button style="font-size:8px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:#93c5fd;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Update Mobile Number')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-mobile-screen" style="color:#3b82f6;width:12px"></i>Update Mobile</span><button style="font-size:8px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:#93c5fd;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Update Banking Details')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-building-columns" style="color:#3b82f6;width:12px"></i>Update Banking</span><button style="font-size:8px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:#93c5fd;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Surname / Marital Status Update')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-id-card" style="color:#3b82f6;width:12px"></i>Surname / Marital</span><button style="font-size:8px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:#93c5fd;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #1e293b">
+        <div style="width:28px;height:28px;border-radius:8px;background:rgba(245,158,11,.15);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-credit-card" style="color:#f59e0b;font-size:12px"></i></div>
+        <div><div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#f59e0b">Debit Orders</div><div style="font-size:8px;color:#475569">Payment management</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div class="qa-card" onclick="execQA(this,'Change Debit Order Collection Date')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-calendar-days" style="color:#f59e0b;width:12px"></i>Change Debit Date</span><button style="font-size:8px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);color:#fcd34d;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Reinstate Missed Debit Order')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-rotate-left" style="color:#f59e0b;width:12px"></i>Reinstate Missed</span><button style="font-size:8px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);color:#fcd34d;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Apply Premium Holiday Request')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-umbrella-beach" style="color:#f59e0b;width:12px"></i>Premium Holiday</span><button style="font-size:8px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);color:#fcd34d;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Adjust Contribution Amount')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-sliders" style="color:#f59e0b;width:12px"></i>Adjust Contribution</span><button style="font-size:8px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);color:#fcd34d;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Setup EasyPay / EFT Reference')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-link" style="color:#f59e0b;width:12px"></i>EasyPay / EFT</span><button style="font-size:8px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);color:#fcd34d;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #1e293b">
+        <div style="width:28px;height:28px;border-radius:8px;background:rgba(20,184,166,.15);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-file-lines" style="color:#14b8a6;font-size:12px"></i></div>
+        <div><div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#14b8a6">Statements</div><div style="font-size:8px;color:#475569">Document dispatch</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div class="qa-card" onclick="execQA(this,'Send Annual Statement')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-file-invoice" style="color:#14b8a6;width:12px"></i>Annual Statement</span><button style="font-size:8px;background:rgba(20,184,166,.15);border:1px solid rgba(20,184,166,.3);color:#5eead4;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Send Fund Value Letter')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-envelope-open-text" style="color:#14b8a6;width:12px"></i>Fund Value Letter</span><button style="font-size:8px;background:rgba(20,184,166,.15);border:1px solid rgba(20,184,166,.3);color:#5eead4;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Issue IT3a Tax Certificate')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-file-shield" style="color:#14b8a6;width:12px"></i>IT3a Tax Certificate</span><button style="font-size:8px;background:rgba(20,184,166,.15);border:1px solid rgba(20,184,166,.3);color:#5eead4;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Resend Policy Schedule')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-scroll" style="color:#14b8a6;width:12px"></i>Policy Schedule</span><button style="font-size:8px;background:rgba(20,184,166,.15);border:1px solid rgba(20,184,166,.3);color:#5eead4;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Send Premium Waiver Form')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-file-medical" style="color:#14b8a6;width:12px"></i>Premium Waiver Form</span><button style="font-size:8px;background:rgba(20,184,166,.15);border:1px solid rgba(20,184,166,.3);color:#5eead4;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #1e293b">
+        <div style="width:28px;height:28px;border-radius:8px;background:rgba(168,85,247,.15);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-people-group" style="color:#a855f7;font-size:12px"></i></div>
+        <div><div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#a855f7">Beneficiary & Cover</div><div style="font-size:8px;color:#475569">Nominations & risk</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div class="qa-card" onclick="execQA(this,'Send Beneficiary Nomination Form')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-user-plus" style="color:#a855f7;width:12px"></i>Beneficiary Form</span><button style="font-size:8px;background:rgba(168,85,247,.15);border:1px solid rgba(168,85,247,.3);color:#c4b5fd;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Confirm Cover Summary')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-shield-heart" style="color:#a855f7;width:12px"></i>Cover Summary</span><button style="font-size:8px;background:rgba(168,85,247,.15);border:1px solid rgba(168,85,247,.3);color:#c4b5fd;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Add / Remove Dependant')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-child" style="color:#a855f7;width:12px"></i>Add/Remove Dependant</span><button style="font-size:8px;background:rgba(168,85,247,.15);border:1px solid rgba(168,85,247,.3);color:#c4b5fd;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Upgrade Funeral Cover Tier')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-circle-up" style="color:#a855f7;width:12px"></i>Upgrade Funeral Cover</span><button style="font-size:8px;background:rgba(168,85,247,.15);border:1px solid rgba(168,85,247,.3);color:#c4b5fd;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Log Disability Claim Query')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-wheelchair" style="color:#a855f7;width:12px"></i>Disability Query</span><button style="font-size:8px;background:rgba(168,85,247,.15);border:1px solid rgba(168,85,247,.3);color:#c4b5fd;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #1e293b">
+        <div style="width:28px;height:28px;border-radius:8px;background:rgba(16,185,129,.15);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-tower-broadcast" style="color:#10b981;font-size:12px"></i></div>
+        <div><div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#10b981">Communications</div><div style="font-size:8px;color:#475569">SMS, WhatsApp, email</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div class="qa-card" onclick="execQA(this,'Send Call Summary SMS')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-comment-dots" style="color:#10b981;width:12px"></i>Call Summary SMS</span><button style="font-size:8px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Send WhatsApp Portal Link')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-brands fa-whatsapp" style="color:#10b981;width:12px"></i>WhatsApp Portal Link</span><button style="font-size:8px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Update Communication Preferences')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-sliders" style="color:#10b981;width:12px"></i>Comms Preferences</span><button style="font-size:8px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Log Formal Complaint (TCF)')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-flag" style="color:#10b981;width:12px"></i>Log TCF Complaint</span><button style="font-size:8px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+        <div class="qa-card" onclick="execQA(this,'Schedule Callback Request')"><span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1"><i class="fa-solid fa-phone-arrow-down-left" style="color:#10b981;width:12px"></i>Schedule Callback</span><button style="font-size:8px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;padding:2px 8px;border-radius:5px;font-weight:700;cursor:pointer">Execute</button></div>
+      </div>
+    </div>
+
+    <!-- Action Log -->
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #1e293b">
+        <div style="width:28px;height:28px;border-radius:8px;background:#1e293b;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-list-check" style="color:#64748b;font-size:12px"></i></div>
+        <div><div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#64748b">Action Log</div><div style="font-size:8px;color:#334155">Auto-written to CRM</div></div>
+      </div>
+      <div id="qa-log" style="display:flex;flex-direction:column;gap:5px;min-height:180px">
+        <div style="font-size:9px;color:#334155;font-style:italic;text-align:center;padding:32px 0">No actions this session</div>
+      </div>
+      <button onclick="document.getElementById('qa-log').innerHTML='<div style=font-size:9px;color:#334155;font-style:italic;text-align:center;padding:32px 0>No actions this session</div>'" style="margin-top:8px;width:100%;font-size:8px;color:#334155;background:transparent;border:1px solid #1e293b;padding:5px;border-radius:7px;cursor:pointer">Clear Log</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ VIEW: WRAP-UP (FEATURE 05) ══════════════════════════════ -->
+<div id="view-wrapup" class="view" style="padding:16px;overflow-y:auto">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+    <div><h2 style="font-size:16px;font-weight:800;color:#f1f5f9">Auto Call Wrap-Up & Compliance Engine</h2><p style="font-size:11px;color:#64748b;margin-top:2px">One click generates full FAIS-compliant summary, action items, and member recap email</p></div>
+    <button onclick="generateWrapup()" style="background:linear-gradient(135deg,#0d9488,#059669);color:#020617;font-size:10px;font-weight:800;padding:10px 20px;border-radius:10px;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 4px 16px rgba(13,148,136,.3)"><i class="fa-solid fa-bolt"></i> Generate Wrap-Up in 3s</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card" id="wrapup-summary">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#14b8a6;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-clipboard-list"></i> Call Summary</div>
+        <div id="wrapup-summary-body" style="font-size:10px;color:#64748b;font-style:italic;line-height:1.6">Generate a wrap-up to populate the call summary.</div>
+      </div>
+      <div class="card" id="wrapup-actions-card">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#f59e0b;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-list-check"></i> Action Items</div>
+        <div id="wrapup-actions-body" style="font-size:10px;color:#64748b;font-style:italic">Generate wrap-up to see action items.</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card" style="border-color:#15803d">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#10b981;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-shield-check"></i> FAIS Compliance Checklist</div>
+        <div id="fais-body" style="display:flex;flex-direction:column;gap:5px">
+          <div style="font-size:9px;color:#334155;font-style:italic;padding:12px 0">Generate wrap-up to run compliance verification.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#3b82f6;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-envelope"></i> Member Recap Email Preview</div>
+        <div id="email-preview" style="background:#020617;border:1px solid #1e293b;border-radius:8px;padding:12px;font-size:10px;color:#64748b;font-style:italic;min-height:120px;line-height:1.6">Generate wrap-up to preview the auto-send member email.</div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <button id="btn-send-email" disabled onclick="toast('Member recap email dispatched via Salesforce Marketing Cloud')" style="flex:1;background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.4);color:#93c5fd;font-size:9px;font-weight:700;padding:7px;border-radius:8px;cursor:pointer;opacity:.3;transition:.2s"><i class="fa-solid fa-paper-plane" style="margin-right:4px"></i>Send to Member</button>
+          <button id="btn-push-crm" disabled onclick="toast('Wrap-up pushed to CRM · Case #CRM-2026-' + Math.floor(Math.random()*9999+1000) + ' created')" style="flex:1;background:rgba(16,185,129,.2);border:1px solid rgba(16,185,129,.4);color:#6ee7b7;font-size:9px;font-weight:700;padding:7px;border-radius:8px;cursor:pointer;opacity:.3;transition:.2s"><i class="fa-solid fa-database" style="margin-right:4px"></i>Push to CRM</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ VIEW: LANGUAGE (FEATURE 06) ══════════════════════════════ -->
+<div id="view-language" class="view" style="padding:16px;overflow-y:auto">
+  <div style="margin-bottom:16px">
+    <h2 style="font-size:16px;font-weight:800;color:#f1f5f9">Real-Time Multilingual Translation Panel</h2>
+    <p style="font-size:11px;color:#64748b;margin-top:2px">SA's 11 official languages · Live transcript · Agent script assist in member's home language</p>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-microphone" style="color:#14b8a6"></i> Live Customer Transcript (English)</div>
+        <div id="lang-en-transcript" style="background:#020617;border:1px solid #1e293b;border-radius:8px;padding:12px;font-size:11px;color:#94a3b8;min-height:100px;line-height:1.7;font-family:monospace;font-style:italic">Load a member to activate live transcript feed...</div>
+      </div>
+      <div class="card">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#a855f7;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Agent Script Assist</div>
+        <div id="lang-script" style="background:linear-gradient(135deg,rgba(88,28,135,.15),rgba(2,6,23,.5));border:1px solid rgba(168,85,247,.2);border-radius:8px;padding:12px;font-size:11px;color:#c4b5fd;min-height:80px;line-height:1.7;font-style:italic">Load a member to generate multilingual script suggestions...</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-language" style="color:#f59e0b"></i> Select Translation Language</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px" id="lang-pills">
+          <button class="lang-pill active" onclick="setLang('zulu',this)">🇿🇦 isiZulu</button>
+          <button class="lang-pill" onclick="setLang('xhosa',this)">🇿🇦 isiXhosa</button>
+          <button class="lang-pill" onclick="setLang('sesotho',this)">🇿🇦 Sesotho</button>
+          <button class="lang-pill" onclick="setLang('afrikaans',this)">🇿🇦 Afrikaans</button>
+          <button class="lang-pill" onclick="setLang('setswana',this)">🇿🇦 Setswana</button>
+          <button class="lang-pill" onclick="setLang('sepedi',this)">🇿🇦 Sepedi</button>
+          <button class="lang-pill" onclick="setLang('tsonga',this)">🇿🇦 Xitsonga</button>
+          <button class="lang-pill" onclick="setLang('venda',this)">🇿🇦 Tshivenda</button>
+          <button class="lang-pill" onclick="setLang('siswati',this)">🇿🇦 siSwati</button>
+          <button class="lang-pill" onclick="setLang('ndebele',this)">🇿🇦 isiNdebele</button>
+          <button class="lang-pill" onclick="setLang('english',this)">🌍 English</button>
+        </div>
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#f59e0b;margin-bottom:8px" id="lang-translated-label">Translation: isiZulu</div>
+        <div id="lang-translated" style="background:#020617;border:1px solid #1e293b;border-radius:8px;padding:12px;font-size:11px;color:#fcd34d;min-height:100px;line-height:1.7;font-style:italic">Select a language to see translation...</div>
+      </div>
+      <div class="card">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#10b981;margin-bottom:8px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-book-open"></i> Key Phrases Cheat Sheet</div>
+        <div id="phrases-box" style="display:flex;flex-direction:column;gap:4px">
+          <div style="font-size:9px;color:#334155;font-style:italic">Load a member and select a language to view key phrases</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ VIEW: SUPERVISOR (FEATURE 08) ══════════════════════════════ -->
+<div id="view-supervisor" class="view" style="padding:16px;overflow-y:auto">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+    <div><h2 style="font-size:16px;font-weight:800;color:#f1f5f9">Supervisor Shadow Mode & QA Centre</h2><p style="font-size:11px;color:#64748b;margin-top:2px">All live calls · Silent barge-in · Whisper coaching · Real-time QA scoring</p></div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <div style="background:#042b22;border:1px solid #065f46;padding:6px 12px;border-radius:8px;font-size:9px;font-weight:700;color:#34d399;display:flex;align-items:center;gap:5px"><span class="dot-ping dot-green"></span>12 Active Calls</div>
+      <div style="background:#2d1b69;border:1px solid #5b21b6;padding:6px 12px;border-radius:8px;font-size:9px;font-weight:700;color:#c4b5fd">Supervisor: You</div>
+    </div>
+  </div>
+
+  <!-- Live Call Grid -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px" id="sup-grid">
+  </div>
+
+  <!-- Active Shadow Panel -->
+  <div id="shadow-panel" style="display:none;background:#0f172a;border:1px solid #5b21b6;border-radius:16px;padding:16px;margin-top:4px;animation:fadeUp .3s ease">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="font-size:11px;font-weight:800;color:#c4b5fd;display:flex;align-items:center;gap:6px"><span class="dot-ping dot-purple"></span><span id="shadow-title">Shadowing Agent...</span></div>
+      <div style="display:flex;gap:6px">
+        <button onclick="whisperToAgent()" style="background:rgba(168,85,247,.2);border:1px solid rgba(168,85,247,.4);color:#c4b5fd;font-size:9px;font-weight:700;padding:5px 10px;border-radius:7px;cursor:pointer"><i class="fa-solid fa-microphone" style="margin-right:3px"></i>Whisper to Agent</button>
+        <button onclick="bargeIn()" style="background:rgba(244,63,94,.2);border:1px solid rgba(244,63,94,.4);color:#fda4af;font-size:9px;font-weight:700;padding:5px 10px;border-radius:7px;cursor:pointer"><i class="fa-solid fa-phone" style="margin-right:3px"></i>Barge In</button>
+        <button onclick="stopShadow()" style="background:#1e293b;border:1px solid #334155;color:#64748b;font-size:9px;font-weight:700;padding:5px 10px;border-radius:7px;cursor:pointer">Stop Shadow</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+      <div class="card-sm"><div style="font-size:8px;color:#64748b;margin-bottom:4px">Live Transcript</div><div id="shadow-transcript" style="font-size:9px;color:#94a3b8;font-family:monospace;font-style:italic;line-height:1.5">Listening...</div></div>
+      <div class="card-sm"><div style="font-size:8px;color:#64748b;margin-bottom:4px">QA Score (Live)</div><div id="shadow-qa" style="font-size:24px;font-weight:900;font-family:monospace;color:#14b8a6">—</div><div id="shadow-qa-detail" style="font-size:8px;color:#475569;margin-top:2px">Calculating...</div></div>
+      <div class="card-sm"><div style="font-size:8px;color:#64748b;margin-bottom:4px">Coaching Nudges</div><div id="coaching-box" style="display:flex;flex-direction:column;gap:3px"></div></div>
+    </div>
+  </div>
+
+  <!-- Team Performance -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px">
+    <div class="card">
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-chart-simple" style="color:#14b8a6"></i>Real-time AHT by Agent</div>
+      <div style="display:flex;flex-direction:column;gap:5px" id="aht-bars"></div>
+    </div>
+    <div class="card">
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-fire" style="color:#f59e0b"></i>Sentiment Heatmap</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px" id="heat-grid"></div>
+    </div>
+    <div class="card">
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#64748b;margin-bottom:10px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-flag" style="color:#f43f5e"></i>Escalation Queue</div>
+      <div style="display:flex;flex-direction:column;gap:5px" id="esc-queue"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ SCRIPTS ══════════════════════════════ -->
+<script>
+const DB = {
+  "9204125189083":{
+    name:"Sipho Nkosi",type:"Employee / Fund Member",phone:"+27 82 491 5562",id:"920412 5189 083",
+    scheme:"Liberty Selection Umbrella Provident Fund",schemeId:"SUF-88492",lang:"isiZulu (Primary)",
+    avatar:"fa-user-tie",avatarColor:"#14b8a6",
+    riskColor:"#10b981",riskW:"98%",riskTxt:"98% – Voice Biometric Secure",
+    sentIcon:"fa-face-frown",sentColor:"#f43f5e",sentTxt:"High Distress",sentPct:"74%",sentHistory:[20,25,35,50,65,70,74],
+    financials:{total:"R 1,250,750.00",savings:"R 350,000.00",retirement:"R 600,000.00",vested:"R 300,750.00",savingsNum:350000},
+    transcript:"\"Angikhoni ukukhipha imali yami ye-Two-Pot, isistimu yakho ithumela i-error code njalo uma ngizama ukufaka isicelo online...\"",
+    aiScript:"Sanibona Baba Nkosi. I can see your Two-Pot application is blocked at verification — missing bank directive proof. I am generating a secure bypass link for you right now. This will take approximately 2 minutes.",
+    churn:{churnPct:"34%",churnColor:"#f59e0b",lapsePct:"12%",lapseColor:"#10b981",upsell:"🔔",upsellTxt:"Funeral Rider Upgrade",retainAction:"Offer expedited Two-Pot processing + fee waiver"},
+    beneficiaries:[{name:"Nomsa Nkosi",rel:"Spouse",share:"60%",status:"Confirmed"},{name:"Lungelo Nkosi",rel:"Child",share:"25%",status:"Confirmed"},{name:"Thabo Nkosi",rel:"Child",share:"15%",status:"Confirmed"}],
+    horizonWF:[{id:"HZ-2026-04821",type:"Two-Pot Withdrawal",status:"Blocked",stage:"Document Verification",sla:"24h",color:"rose"},{id:"HZ-2026-04619",type:"Funeral Rider Upgrade",status:"Approved",stage:"Active",sla:"—",color:"green"}],
+    claims:[{title:"Two-Pot Emergency Savings Withdrawal",date:"Initiated: 2 Hours Ago",status:"Stuck at Document Check",color:"rose"},{title:"Funeral Rider Upgrade",date:"Approved: 14 Feb 2025",status:"Active Cover Layer",color:"green"}],
+    journey:[
+      {date:"29 May 2026",type:"call",icon:"fa-phone",color:"#f43f5e",title:"Inbound Call – Two-Pot Withdrawal Error",detail:"Member reporting error code on Two-Pot application portal. High distress detected.",tag:"TODAY"},
+      {date:"02 Mar 2026",type:"claim",icon:"fa-file-invoice-dollar",color:"#f59e0b",title:"Two-Pot Withdrawal Application Submitted",detail:"Online portal submission. Amount: R 50,000. Pending bank directive verification.",tag:""},
+      {date:"14 Feb 2025",type:"claim",icon:"fa-shield-heart",color:"#10b981",title:"Funeral Rider Upgrade – Approved",detail:"Cover increased from R30,000 to R50,000. New premium: R 185/month.",tag:""},
+      {date:"01 Sep 2024",type:"admin",icon:"fa-landmark",color:"#a855f7",title:"Two-Pot System Activation",detail:"Fund automatically split into Savings and Retirement components per legislation.",tag:"Legislative"},
+      {date:"15 Jun 2024",type:"call",icon:"fa-phone",color:"#3b82f6",title:"Inbound Call – Fund Balance Query",detail:"Member requested fund value confirmation. Statement emailed and confirmed.",tag:""},
+      {date:"11 Mar 2024",type:"admin",icon:"fa-location-dot",color:"#64748b",title:"Address Update",detail:"Residential address changed: 45 Sandton Drive → 12 Morningside Crescent, JHB.",tag:""},
+      {date:"01 Apr 2023",type:"payment",icon:"fa-credit-card",color:"#f59e0b",title:"Contribution Increase",detail:"Monthly contribution increased to R 8,500/month on member request.",tag:""},
+      {date:"02 Jan 2022",type:"admin",icon:"fa-user-plus",color:"#14b8a6",title:"Fund Membership Initiated",detail:"Joined Liberty Selection Umbrella Provident Fund via Employer: Nkosi Holdings.",tag:"Onboarding"},
+    ],
+    whisper:{trigger:true,msg:"⚡ Member distress rising — isiZulu speaker detected. Slow pace. Acknowledge frustration before explaining the solution.",type:"warning"},
+    fraud:{trigger:false},
+    wrapup:{summary:"Member Sipho Nkosi called regarding a blocked Two-Pot Emergency Savings Withdrawal. The online portal returned an error code during bank directive upload. The member expressed significant frustration. Agent identified a missing EFT bank confirmation document as the root cause and initiated a secure bypass document upload link via WhatsApp. A priority processing flag was raised on workflow HZ-2026-04821.",actions:["Send secure document upload link via WhatsApp (+27 82 491 5562)","Escalate workflow HZ-2026-04821 to Tier 2 processing queue","Follow up within 24 hours to confirm document receipt","Apply expedited processing flag — member distress noted"],email:"Dear Sipho,\n\nThank you for calling Liberty Corporate Benefits today. We understand your frustration with the Two-Pot withdrawal portal and we sincerely apologise for the inconvenience.\n\nAs discussed, we have sent you a secure document upload link via WhatsApp. Please upload your bank confirmation letter at your earliest convenience and your withdrawal will be prioritised.\n\nCase Reference: HZ-2026-04821\n\nWarm regards,\nLiberty Contact Centre Team"},
+    langTranslations:{zulu:"\"Ngiyaxolisa ngenkinga le, Baba Nkosi. Ngibone ukuthi isicelo sakho sokukhipha imali sisalinde ukuqinisekiswa kwedokhumenti yebhange. Ngizokuthumela ilink ye-WhatsApp manje ukuze ukhethe ama-dokhumenti akho.\"",xhosa:"\"Ndiyaxolisa ngengxaki le, Mhlekazi Nkosi. Ndibona isicelo sakho songezo lwemali silindele uqinisekiso lwezatifikethi zebhanki. Ndiza kukuthumela ilink i-WhatsApp ngoku.\"",sesotho:"\"Ke kopa maitshwarelo ka bothata bona, Monghadi Nkosi. Ke bona kopo ya hao ya go ntsha madi e eme ho emetse netefatso ya banka. Ke tla go romela keresete ya WhatsApp hajoale.\"",afrikaans:"\"Ek vra verskoning vir hierdie probleem, Meneer Nkosi. Ek sien u onttrekkingsversoek wag op bankbevestiging. Ek stuur nou 'n veilige WhatsApp-skakel vir u.\""},
+    phrases:{zulu:[{en:"I understand your frustration",lang:"Ngiyakuqonda ukudinwa kwakho"},{en:"Let me help you",lang:"Ake ngikusize"},{en:"Your money is safe",lang:"Imali yakho iphephile"},{en:"I'll send you a link",lang:"Ngizokuthumela ilink"}],afrikaans:[{en:"I understand",lang:"Ek verstaan"},{en:"Let me assist you",lang:"Laat my u help"},{en:"Your funds are secure",lang:"U fondse is veilig"}]}
+  },
+  "8507230144087":{
+    name:"Lerato Molefe",type:"Employee / Fund Member",phone:"+27 71 889 0124",id:"850723 0144 087",
+    scheme:"Liberty Corporate Core Growth Umbrella Fund",schemeId:"CCG-11029",lang:"English (SA)",
+    avatar:"fa-user",avatarColor:"#f59e0b",
+    riskColor:"#14b8a6",riskW:"89%",riskTxt:"89% – Baseline Check Passed",
+    sentIcon:"fa-face-smile",sentColor:"#10b981",sentTxt:"Calm / Neutral",sentPct:"12%",sentHistory:[15,12,10,14,11,13,12],
+    financials:{total:"R 420,000.00",savings:"R 25,000.00",retirement:"R 295,000.00",vested:"R 100,000.00",savingsNum:25000},
+    transcript:"\"Hi, I'm calling to confirm if SARS has issued the tax directive on my lump sum payout withdrawal?\"",
+    aiScript:"Hello Lerato — great news. Your SARS tax directive was approved this morning. The funds are queued for tonight's nocturnal EFT batch. You should see the amount in your account within 2-3 business days.",
+    churn:{churnPct:"8%",churnColor:"#10b981",lapsePct:"3%",lapseColor:"#10b981",upsell:"💡",upsellTxt:"Voluntary Additional Contribution",retainAction:"Offer VAC top-up — good saver profile"},
+    beneficiaries:[{name:"Dineo Molefe",rel:"Spouse",share:"50%",status:"Confirmed"},{name:"Karabo Molefe",rel:"Child",share:"50%",status:"Confirmed"}],
+    horizonWF:[{id:"HZ-2026-05102",type:"Retirement Phase-Out Distribution",status:"Pending",stage:"Awaiting SARS Release",sla:"48h",color:"amber"}],
+    claims:[{title:"Retirement Phase-Out Distribution",date:"Initiated: 24 May 2026",status:"Awaiting SARS Code",color:"amber"}],
+    journey:[
+      {date:"29 May 2026",type:"call",icon:"fa-phone",color:"#10b981",title:"Inbound – SARS Directive Status Enquiry",detail:"Member confirming SARS tax directive status on retirement lump sum payout.",tag:"TODAY"},
+      {date:"24 May 2026",type:"claim",icon:"fa-hand-holding-dollar",color:"#f59e0b",title:"Retirement Phase-Out Distribution Initiated",detail:"Full retirement component payout application submitted. Pending SARS directive.",tag:""},
+      {date:"10 Jan 2026",type:"payment",icon:"fa-circle-up",color:"#14b8a6",title:"Voluntary Additional Contribution",detail:"Member opted into VAC top-up — R 2,000/month additional.",tag:""},
+      {date:"01 Sep 2024",type:"admin",icon:"fa-landmark",color:"#a855f7",title:"Two-Pot Activation",detail:"Savings component: R 25,000. Retirement component: R 295,000.",tag:"Legislative"},
+      {date:"18 Apr 2024",type:"admin",icon:"fa-people-group",color:"#3b82f6",title:"Beneficiary Update",detail:"Beneficiary allocation updated — Spouse 50%, Child 50%.",tag:""},
+    ],
+    whisper:{trigger:false},
+    fraud:{trigger:false},
+    wrapup:{summary:"Member Lerato Molefe called to confirm SARS tax directive status on her retirement lump sum withdrawal (Workflow HZ-2026-05102). Agent confirmed the SARS directive was received this morning with approval code SARS-2026-TTD-88201. Payment is queued for tonight's nocturnal EFT batch. Estimated receipt: 2-3 business days.",actions:["Confirm EFT batch processing confirmation to member via SMS","Monitor overnight EFT batch — priority flag applied","Issue payment confirmation letter once EFT clears"],email:"Dear Lerato,\n\nThank you for contacting Liberty Corporate Benefits. We are pleased to confirm that your SARS tax directive has been approved (Ref: SARS-2026-TTD-88201).\n\nYour retirement lump sum payment has been queued for tonight's EFT batch and you should receive the funds within 2-3 business days.\n\nCase Reference: HZ-2026-05102\n\nKind regards,\nLiberty Contact Centre Team"},
+    langTranslations:{zulu:"\"Lerato, uSARS uyaqinisekisa i-directive yakho. Imali izophuma ebusuku namhlanje nge-EFT. Izofika ku-akhawunti yakho phakathi kwezinsuku ezimbili noma ezintathu.\"",afrikaans:"\"Lerato, SARS het u belastingdirektief goedgekeur. Betaling word vanaand verwerk en sal binne 2-3 werksdae by u rekening wees.\""},
+    phrases:{english:[{en:"Your directive has been approved",lang:"Your directive is approved"},{en:"Payment processing tonight",lang:"EFT batch runs at 22h00"}]}
+  },
+  "7111025099081":{
+    name:"Sasol Corporate (HR Desk)",type:"Employer Corporate Administrator",phone:"+27 11 556 4400",id:"711102 5099 081",
+    scheme:"Sasol Group Premium Staff Umbrella Scheme",schemeId:"EMP-SASOL-09",lang:"English / Afrikaans",
+    avatar:"fa-building",avatarColor:"#a855f7",
+    riskColor:"#3b82f6",riskW:"100%",riskTxt:"100% – Trusted Corporate",
+    sentIcon:"fa-face-meh",sentColor:"#f59e0b",sentTxt:"Professional / Operational",sentPct:"25%",sentHistory:[20,22,25,23,26,24,25],
+    financials:{total:"R 184,200,900.00",savings:"Corporate Admin Only",retirement:"—",vested:"—",savingsNum:0},
+    transcript:"\"Good day — we processed bulk May contributions but two new engineers aren't reflecting on the schedule...\"",
+    aiScript:"Thank you for flagging this. I'm pulling up the Sasol master scheme registry now. I can see 2 member records with pending employer activation status. Let's run a live validation scan across your uploaded data file to identify the discrepancy.",
+    churn:{churnPct:"2%",churnColor:"#10b981",lapsePct:"0%",lapseColor:"#10b981",upsell:"🏢",upsellTxt:"Group Risk Enhancement",retainAction:"Upsell Group Risk Enhancement package — Q3 renewal approaching"},
+    beneficiaries:[{name:"Scheme Policy — Employer Nominated",rel:"Employer",share:"N/A",status:"Scheme Admin"}],
+    horizonWF:[{id:"HZ-2026-05200",type:"Bulk Premium Reconciliation",status:"Open",stage:"Discrepancy Resolution",sla:"72h",color:"amber"}],
+    claims:[{title:"Bulk Scheme Premium Reconciliation",date:"Received: Yesterday",status:"Discrepancy Resolution",color:"amber"}],
+    journey:[
+      {date:"29 May 2026",type:"call",icon:"fa-phone",color:"#a855f7",title:"Inbound – Bulk Contribution Discrepancy",detail:"HR desk reporting 2 new engineering staff not reflecting after bulk upload.",tag:"TODAY"},
+      {date:"28 May 2026",type:"payment",icon:"fa-money-bill-transfer",color:"#f59e0b",title:"Bulk May Contributions Uploaded",detail:"R 4.2M bulk contribution file uploaded via Employer Portal. 2 records flagged.",tag:""},
+      {date:"01 Mar 2026",type:"admin",icon:"fa-user-plus",color:"#14b8a6",title:"New Bulk Member Onboarding",detail:"14 new Sasol employees added to scheme — engineering division.",tag:""},
+    ],
+    whisper:{trigger:false},
+    fraud:{trigger:false},
+    wrapup:{summary:"Sasol HR Desk (Employer administrator) called regarding a discrepancy in the May 2026 bulk contribution upload. Two new engineering staff (EMP-IDs: SSL-ENG-2204 and SSL-ENG-2205) are not reflecting on the scheme after the bulk upload. A live validation scan was initiated on the Horizon portal. Cause identified as a missing mandatory field (Payroll Reference Number) in the upload file.",actions:["Resend corrected bulk upload template to HR (hr@sasol.com)","Re-run member activation for SSl-ENG-2204 and SSL-ENG-2205","Confirm activation within 24 business hours","Escalate to Employer Services team for file validation"],email:"Dear Sasol HR Team,\n\nThank you for contacting Liberty Corporate Benefits. Following our call, we identified that the two engineering staff records (SSL-ENG-2204 and SSL-ENG-2205) are missing the mandatory Payroll Reference Number field in your bulk upload.\n\nPlease re-upload using the corrected template (attached). Our team will manually activate the affected members within 24 hours.\n\nCase Reference: HZ-2026-05200\n\nKind regards,\nLiberty Employer Services"},
+    langTranslations:{afrikaans:"\"Goedemiddag. Ek het die Sasol-skema-register oopgemaak. Die twee nuwe ingenieurs ontbreek die Betaalstaat-verwysing veld. Kan u asseblief die korrekte inlaailêer herstuur?\""},
+    phrases:{afrikaans:[{en:"Good day",lang:"Goedemiddag"},{en:"Upload template",lang:"Laailêer-sjabloon"},{en:"Missing field",lang:"Ontbrekende veld"}]}
+  }
+};
+
+let CM = null;
+let timerClock = null;
+let whisperInterval = null;
+let currentLang = 'zulu';
+
+// ── VIEWS ──
+function switchView(v, btn) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(v === 'supervisor') initSupervisor();
+  if(v === 'simulator') updateSim();
+}
+
+// ── LOAD MEMBER ──
+function loadM(id) {
+  const d = DB[id]; if(!d) return;
+  CM = d;
+  document.getElementById('dd').style.display = 'none';
+  document.getElementById('search-input').value = d.id;
+
+  // Identity
+  document.getElementById('cname').textContent = d.name;
+  document.getElementById('ctype').textContent = d.type;
+  document.getElementById('m-phone').textContent = d.phone;
+  document.getElementById('m-id').textContent = d.id;
+  document.getElementById('m-scheme').textContent = d.scheme;
+  document.getElementById('m-sid').textContent = d.schemeId;
+  document.getElementById('m-lang').textContent = d.lang;
+  document.getElementById('m-risk').textContent = d.riskTxt;
+
+  const av = document.getElementById('avatar');
+  av.style.borderColor = d.avatarColor;
+  av.style.background = '#020617';
+  document.getElementById('avatar-icon').className = 'fa-solid ' + d.avatar;
+  document.getElementById('avatar-icon').style.color = d.avatarColor;
+
+  const badge = document.getElementById('vbadge');
+  badge.style.background = '#042b22'; badge.style.color = '#34d399'; badge.style.borderColor = '#065f46';
+  badge.innerHTML = '<i class="fa-solid fa-fingerprint"></i> SECURE CLI PASS';
+
+  const rb = document.getElementById('risk-bar');
+  rb.style.background = d.riskColor; rb.style.width = d.riskW;
+
+  // Sentiment
+  document.getElementById('sent-icon').innerHTML = `<i class="fa-solid ${d.sentIcon}" style="color:${d.sentColor}"></i>`;
+  document.getElementById('sent-txt').textContent = d.sentTxt;
+  document.getElementById('sent-pct').textContent = d.sentPct;
+  document.getElementById('sent-pct').style.color = d.sentColor;
+  buildSentHistory(d.sentHistory, d.sentColor);
+
+  // Financials
+  document.getElementById('v-total').textContent = d.financials.total;
+  document.getElementById('v-save').textContent = d.financials.savings;
+  document.getElementById('v-ret').textContent = d.financials.retirement;
+  document.getElementById('v-vest').textContent = d.financials.vested;
+
+  // Churn
+  document.getElementById('churn-status').textContent = 'ANALYZING';
+  document.getElementById('churn-status').style.cssText = 'font-size:8px;font-family:monospace;background:#2d1b69;border:1px solid #7c3aed;color:#c4b5fd;padding:2px 8px;border-radius:5px;font-weight:700';
+  setTimeout(() => {
+    document.getElementById('churn-pct').textContent = d.churn.churnPct;
+    document.getElementById('churn-pct').style.color = d.churn.churnColor;
+    document.getElementById('churn-lbl').textContent = 'Churn probability';
+    document.getElementById('churn-lbl').style.color = d.churn.churnColor;
+    document.getElementById('lapse-pct').textContent = d.churn.lapsePct;
+    document.getElementById('lapse-pct').style.color = d.churn.lapseColor;
+    document.getElementById('lapse-lbl').textContent = 'Lapse probability';
+    document.getElementById('lapse-lbl').style.color = d.churn.lapseColor;
+    document.getElementById('upsell-icon').textContent = d.churn.upsell;
+    document.getElementById('upsell-lbl').textContent = d.churn.upsellTxt;
+    document.getElementById('upsell-lbl').style.color = '#f59e0b';
+    document.getElementById('retain-action').textContent = d.churn.retainAction;
+    document.getElementById('retain-action').style.color = '#94a3b8';
+    document.getElementById('churn-status').textContent = 'ACTIVE';
+    document.getElementById('churn-status').style.cssText = 'font-size:8px;font-family:monospace;background:#042b22;border:1px solid #065f46;color:#34d399;padding:2px 8px;border-radius:5px;font-weight:700';
+  }, 1200);
+
+  // AI Copilot
+  document.getElementById('ai-status').textContent = 'STREAMING';
+  document.getElementById('ai-status').style.cssText = 'font-size:8px;font-family:monospace;background:#2d1b69;border:1px solid #7c3aed;color:#c4b5fd;padding:2px 8px;border-radius:5px;font-weight:800;animation:pulse 2s infinite';
+  document.getElementById('transcript').innerHTML = `<span style="color:#14b8a6;font-weight:700">Customer: </span>${d.transcript}`;
+  document.getElementById('ai-script').textContent = d.aiScript;
+  document.getElementById('ai-btns').style.opacity = '1';
+  document.getElementById('ai-btns').style.pointerEvents = 'auto';
+
+  // Enable fraud sim button for all members
+  const fb = document.getElementById('btn-fraud');
+  fb.style.opacity = '1'; fb.style.pointerEvents = 'auto';
+
+  // Feature 01: Whisperer
+  if(d.whisper.trigger) {
+    setTimeout(() => showWhisper(d.whisper.msg, d.whisper.type), 1600);
+  } else {
+    document.getElementById('whisper-zone').innerHTML = '';
+  }
+
+  // Feature 07: Fraud
+  if(d.fraud.trigger) {
+    setTimeout(() => triggerFraudAlert(), 2000);
+  } else {
+    document.getElementById('fraud-zone').innerHTML = '';
+  }
+
+  // Claims
+  buildClaims(d.claims);
+
+  // Beneficiary mini
+  const bm = document.getElementById('ben-mini');
+  bm.innerHTML = d.beneficiaries.slice(0,2).map(b=>`<div style="display:flex;justify-content:space-between;align-items:center;background:#020617;border:1px solid #1e293b;border-radius:7px;padding:5px 8px;margin-bottom:4px"><span style="font-size:9px;font-weight:700;color:#e2e8f0">${b.name}</span><span style="font-size:9px;font-weight:700;color:#3b82f6">${b.share}</span></div>`).join('') + (d.beneficiaries.length>2?`<div style="font-size:8px;color:#334155">+${d.beneficiaries.length-2} more</div>`:'');
+  document.getElementById('btn-ben').disabled = false; document.getElementById('btn-ben').style.opacity = '1';
+
+  // Horizon mini
+  const wf = d.horizonWF[0];
+  document.getElementById('hz-mini').innerHTML = `<div style="background:#020617;border:1px solid #1e293b;border-radius:7px;padding:6px 8px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:8px;font-family:monospace;color:#64748b">${wf.id}</span><span style="font-size:8px;font-weight:700;padding:1px 6px;border-radius:4px;background:${wf.color==='rose'?'#2d0a12':wf.color==='amber'?'#2a1e0a':'#042b22'};color:${wf.color==='rose'?'#f43f5e':wf.color==='amber'?'#f59e0b':'#10b981'}">${wf.status}</span></div><div style="font-size:9px;color:#475569;margin-top:2px">${wf.type}</div></div>`;
+  document.getElementById('btn-hz').disabled = false; document.getElementById('btn-hz').style.opacity = '1';
+
+  // Buttons
+  ['btn-sms','btn-crm'].forEach(id=>{ document.getElementById(id).disabled=false; document.getElementById(id).style.opacity='1'; });
+
+  // Quick action badge
+  document.getElementById('qa-name').textContent = d.name + ' · ' + d.id;
+
+  // Journey
+  buildJourney(d.journey, 'all');
+  document.getElementById('journey-member-badge').innerHTML = `<span style="color:#14b8a6;font-weight:700">${d.name}</span> · ${d.id} · ${d.scheme}`;
+  document.getElementById('journey-member-badge').style.cssText = 'background:#042b22;border:1px solid #065f46;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:11px;color:#94a3b8';
+
+  // Language panel
+  document.getElementById('lang-en-transcript').textContent = d.transcript.replace(/"/g,'');
+  document.getElementById('lang-script').textContent = d.aiScript;
+  updateLangTranslation();
+
+  // Simulator — update max
+  document.getElementById('sim-amount').max = d.financials.savingsNum || 350000;
+  document.getElementById('sim-max-label').textContent = 'R ' + (d.financials.savingsNum||350000).toLocaleString();
+  document.getElementById('sim-amount').value = Math.min(50000, d.financials.savingsNum||350000);
+  updateSim();
+
+  // Wrapup store
+  window._wrapupData = d.wrapup;
+
+  // Timer
+  clearInterval(timerClock); let t=0;
+  timerClock = setInterval(()=>{t++;document.getElementById('call-timer').textContent=`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;},1000);
+
+  toast('CTI Trigger Fired — ' + d.name + ' loaded');
+  stopAudio();
+  showAudioPlayer();
+
+  // Start whisper loop simulation
+  if(whisperInterval) clearInterval(whisperInterval);
+  if(d.whisper.trigger) {
+    whisperInterval = setInterval(()=>{
+      if(document.getElementById('whisper-zone').innerHTML) return;
+      showWhisper(d.whisper.msg, d.whisper.type);
+    }, 12000);
+  }
+}
+
+// ── FEATURE 01: WHISPERER ──
+function showWhisper(msg, type) {
+  const z = document.getElementById('whisper-zone');
+  z.innerHTML = `<div class="whisper-card" style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px">
+    <div style="background:#064e3b;border-radius:6px;padding:5px 7px;flex-shrink:0"><i class="fa-solid fa-headset" style="color:#34d399;font-size:11px"></i></div>
+    <div style="flex:1">
+      <div style="font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#34d399;margin-bottom:3px"><i class="fa-solid fa-bolt" style="margin-right:3px"></i>AI WHISPERER — AGENT ONLY</div>
+      <div style="font-size:10px;color:#a7f3d0;line-height:1.5">${msg}</div>
+    </div>
+    <button onclick="document.getElementById('whisper-zone').innerHTML=''" style="background:transparent;border:none;color:#064e3b;cursor:pointer;font-size:12px;flex-shrink:0">✕</button>
+  </div>`;
+}
+
+// ── FEATURE 07: FRAUD ALERT ──
+function triggerFraudAlert() {
+  const z = document.getElementById('fraud-zone');
+  z.innerHTML = `<div class="fraud-alert" style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px">
+    <div style="background:#9f1239;border-radius:6px;padding:5px 7px;flex-shrink:0"><i class="fa-solid fa-shield-exclamation" style="color:#fda4af;font-size:11px"></i></div>
+    <div style="flex:1">
+      <div style="font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#f43f5e;margin-bottom:3px"><i class="fa-solid fa-triangle-exclamation" style="margin-right:3px"></i>FRAUD PATTERN DETECTED — VERIFY IDENTITY</div>
+      <div style="font-size:10px;color:#fda4af;line-height:1.5">Third-party coaching audio detected in background. Member's story has 2 inconsistencies. Challenge: <strong>"What is your mother's maiden name and your employee number?"</strong></div>
+    </div>
+    <button onclick="document.getElementById('fraud-zone').innerHTML=''" style="background:transparent;border:none;color:#9f1239;cursor:pointer;font-size:12px;flex-shrink:0">✕</button>
+  </div>`;
+  toast('⚠️ Fraud pattern alert triggered — agent notified');
+}
+
+// ── SENTIMENT HISTORY ──
+function buildSentHistory(arr, color) {
+  const el = document.getElementById('sent-history');
+  const max = Math.max(...arr);
+  el.innerHTML = arr.map(v=>`<div style="flex:1;background:${color};border-radius:2px;height:${Math.round((v/max)*100)}%;opacity:${0.3 + (v/max)*0.7}"></div>`).join('');
+}
+
+// ── CLAIMS ──
+function buildClaims(claims) {
+  const cc = document.getElementById('claims-box'); cc.innerHTML = '';
+  const cols = {rose:{bg:'rgba(159,18,57,.1)',border:'#9f1239',dot:'#f43f5e'},amber:{bg:'rgba(120,53,15,.15)',border:'#92400e',dot:'#f59e0b'},green:{bg:'rgba(4,46,34,.15)',border:'#065f46',dot:'#10b981'}};
+  claims.forEach(c => {
+    const col = cols[c.color]||cols.amber;
+    cc.innerHTML += `<div style="background:${col.bg};border:1px solid ${col.border};border-radius:10px;padding:10px 12px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px">
+        <span style="font-size:10px;font-weight:700;color:#e2e8f0;line-height:1.3">${c.title}</span>
+        <span style="display:flex;align-items:center;gap:4px;font-size:8px;font-weight:700;white-space:nowrap;background:#020617;padding:2px 6px;border-radius:4px;color:#94a3b8;border:1px solid #1e293b"><span style="width:5px;height:5px;border-radius:50%;background:${col.dot}"></span>${c.status}</span>
+      </div>
+      <span style="font-size:8px;color:#475569;font-family:monospace">${c.date}</span>
+    </div>`;
+  });
+}
+
+// ── FEATURE 03: JOURNEY ──
+const journeyColors = {call:'#3b82f6',claim:'#f59e0b',admin:'#a855f7',payment:'#10b981'};
+function buildJourney(events, filter) {
+  const tl = document.getElementById('journey-timeline'); tl.innerHTML = '';
+  const filtered = filter === 'all' ? events : events.filter(e=>e.type===filter);
+  if(!filtered.length){tl.innerHTML='<div style="font-size:11px;color:#334155;text-align:center;padding:32px;font-style:italic">No events of this type</div>';return;}
+  filtered.forEach(ev=>{
+    const c = ev.color || journeyColors[ev.type] || '#64748b';
+    tl.innerHTML += `<div class="tl-event" style="margin-bottom:12px">
+      <div class="tl-dot" style="background:${c};color:#020617"><i class="fa-solid ${ev.icon}" style="font-size:7px"></i></div>
+      <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-left:0" onmouseover="this.style.borderColor='${c}'" onmouseout="this.style.borderColor='#1e293b'">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <div style="font-size:11px;font-weight:700;color:#e2e8f0">${ev.title}</div>
+          <div style="display:flex;align-items:center;gap:6px">${ev.tag?`<span style="font-size:8px;font-weight:700;background:${c}22;border:1px solid ${c}66;color:${c};padding:1px 7px;border-radius:10px">${ev.tag}</span>`:''}<span style="font-size:8px;font-family:monospace;color:#475569">${ev.date}</span></div>
+        </div>
+        <div style="font-size:9px;color:#64748b;line-height:1.5">${ev.detail}</div>
+        <div style="margin-top:5px"><span style="font-size:8px;font-weight:700;padding:1px 7px;border-radius:6px;text-transform:uppercase;background:${c}15;color:${c}">${ev.type}</span></div>
+      </div>
+    </div>`;
+  });
+}
+function filterJourney(type, btn) {
+  if(!CM) return;
+  document.querySelectorAll('#journey-filters button').forEach(b=>{b.style.background='#0f172a';b.style.color='#64748b';b.style.borderColor='#1e293b';});
+  btn.style.background='#0f4c41';btn.style.color='#5eead4';btn.style.borderColor='#0d9488';
+  buildJourney(CM.journey, type);
+}
+
+// ── FEATURE 04: SIMULATOR ──
+function fmtR(n){return 'R '+Math.round(n).toLocaleString('en-ZA');}
+function updateSim() {
+  const amt = +document.getElementById('sim-amount').value;
+  const age = +document.getElementById('sim-age').value;
+  const rate = +document.getElementById('sim-rate').value / 100;
+  const contrib = +document.getElementById('sim-contrib').value;
+  const yrs = 65 - age;
+
+  document.getElementById('sim-amount-val').textContent = fmtR(amt);
+  document.getElementById('sim-age-val').textContent = age + ' years';
+  document.getElementById('sim-rate-val').textContent = (+document.getElementById('sim-rate').value).toFixed(1) + '%';
+  document.getElementById('sim-contrib-val').textContent = fmtR(contrib);
+
+  // Future Value calculation
+  const monthRate = rate / 12;
+  const months = yrs * 12;
+  const fvContrib = contrib * ((Math.pow(1+monthRate,months)-1)/monthRate);
+  const currentFund = CM ? (CM.financials.savingsNum || 50000) : 50000;
+  const fvCurrent = currentFund * Math.pow(1+rate, yrs);
+  const withoutW = fvContrib + fvCurrent;
+  const withW = fvContrib + (currentFund - amt) * Math.pow(1+rate, yrs);
+  const shortfall = withoutW - withW;
+  const breakeven = Math.ceil(Math.log(amt/contrib)/Math.log(1+rate/12)/12);
+
+  document.getElementById('sim-without').textContent = fmtR(withoutW);
+  document.getElementById('sim-with').textContent = fmtR(withW);
+  document.getElementById('sim-shortfall').textContent = fmtR(shortfall);
+  document.getElementById('sim-breakeven').textContent = `Break-even contribution: ~${breakeven} months`;
+
+  // SARS tax
+  let taxRate = 0;
+  if(amt <= 27500) taxRate = 0;
+  else if(amt <= 726000) taxRate = 0.18;
+  else if(amt <= 1089000) taxRate = 0.27;
+  else taxRate = 0.36;
+  const taxPayable = amt * taxRate;
+  const netAmt = amt - taxPayable;
+  document.getElementById('tax-gross').textContent = fmtR(amt);
+  document.getElementById('tax-rate').textContent = (taxRate*100).toFixed(0) + '%';
+  document.getElementById('tax-payable').textContent = fmtR(taxPayable);
+  document.getElementById('tax-net').textContent = fmtR(netAmt);
+  document.getElementById('tax-note').textContent = taxRate === 0 ? 'Within R27,500 tax-free threshold.' : `SARS directive required. Tax at ${(taxRate*100).toFixed(0)}% marginal rate applies.`;
+
+  // Advice
+  const pctLost = ((shortfall/withoutW)*100).toFixed(1);
+  document.getElementById('sim-advice').textContent = `Withdrawing ${fmtR(amt)} now reduces your projected retirement fund by ${fmtR(shortfall)} (${pctLost}%). At age 65 you'll have ${fmtR(withW)} instead of ${fmtR(withoutW)}. Consider partial withdrawal to minimize impact.`;
+
+  // Draw chart
+  drawSimChart(age, yrs, currentFund, amt, contrib, rate);
+}
+
+function drawSimChart(age, yrs, fund, withdrawal, contrib, rate) {
+  const canvas = document.getElementById('sim-chart');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth * 2;
+  canvas.height = canvas.offsetHeight * 2;
+  ctx.scale(2,2);
+  const W = canvas.offsetWidth/2, H = canvas.offsetHeight/2;
+  ctx.clearRect(0,0,W,H);
+
+  const pts1 = [], pts2 = [];
+  const monthRate = rate/12;
+  let f1 = fund, f2 = fund - withdrawal;
+  for(let y=0; y<=yrs; y++){
+    pts1.push(f1); pts2.push(f2);
+    for(let m=0; m<12; m++){f1=f1*(1+monthRate)+contrib; f2=f2*(1+monthRate)+contrib;}
+  }
+  const maxV = Math.max(...pts1);
+  const pad = {l:40,r:10,t:10,b:24};
+  const cW = W-pad.l-pad.r, cH = H-pad.t-pad.b;
+
+  function toX(i){return pad.l+i*(cW/(yrs));}
+  function toY(v){return pad.t+cH-(v/maxV)*cH;}
+
+  // Grid
+  ctx.strokeStyle='#1e293b'; ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){
+    const y=pad.t+(i/4)*cH;
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+cW,y);ctx.stroke();
+    ctx.fillStyle='#334155';ctx.font='7px sans-serif';
+    ctx.fillText(fmtR(maxV*(1-i/4)),2,y+3);
+  }
+
+  // Lines
+  function drawLine(pts,color,dash){
+    ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;if(dash)ctx.setLineDash([4,2]);else ctx.setLineDash([]);
+    pts.forEach((v,i)=>{i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v));});
+    ctx.stroke();
+    // Fill
+    ctx.globalAlpha=0.08;ctx.fillStyle=color;
+    ctx.lineTo(toX(pts.length-1),pad.t+cH);ctx.lineTo(toX(0),pad.t+cH);ctx.closePath();ctx.fill();
+    ctx.globalAlpha=1;ctx.setLineDash([]);
+  }
+  drawLine(pts1,'#14b8a6',false);
+  drawLine(pts2,'#f43f5e',true);
+
+  // X labels
+  ctx.fillStyle='#475569';ctx.font='7px sans-serif';ctx.textAlign='center';
+  for(let i=0;i<=yrs;i+=5){ctx.fillText(age+i,toX(i),H-4);}
+}
+
+// ── FEATURE 05: WRAP-UP ──
+function generateWrapup() {
+  const wd = window._wrapupData;
+  if(!wd){toast('Load a member first'); return;}
+  toast('Generating AI wrap-up...');
+  setTimeout(()=>{
+    document.getElementById('wrapup-summary-body').innerHTML = `<p style="color:#94a3b8;line-height:1.7;font-size:11px">${wd.summary}</p>`;
+    document.getElementById('wrapup-actions-body').innerHTML = wd.actions.map((a,i)=>`<div style="display:flex;align-items:flex-start;gap:6px;padding:5px 0;border-bottom:1px solid #1e293b"><span style="background:#042b22;color:#34d399;font-size:8px;font-weight:800;width:16px;height:16px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">${i+1}</span><span style="font-size:10px;color:#94a3b8;line-height:1.4">${a}</span></div>`).join('');
+    const faisItems = ['FAIS disclosure made — product explained','Needs analysis conducted — suitability confirmed','Conflict of interest declared — none applicable','Member consent obtained for data processing (POPIA)','Call recorded for quality assurance','Regulatory TCF principles adhered to'];
+    document.getElementById('fais-body').innerHTML = faisItems.map(f=>`<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #0f172a"><i class="fa-solid fa-circle-check" style="color:#10b981;font-size:11px;flex-shrink:0"></i><span style="font-size:10px;color:#86efac">${f}</span></div>`).join('');
+    document.getElementById('email-preview').innerHTML = `<pre style="font-size:10px;color:#93c5fd;line-height:1.7;white-space:pre-wrap;font-family:inherit">${wd.email}</pre>`;
+    document.getElementById('btn-send-email').disabled = false; document.getElementById('btn-send-email').style.opacity = '1';
+    document.getElementById('btn-push-crm').disabled = false; document.getElementById('btn-push-crm').style.opacity = '1';
+    toast('Wrap-up generated — FAIS compliant · 3 action items · Email ready to send');
+  }, 1400);
+}
+
+// ── FEATURE 06: LANGUAGE ──
+const langTranslations = {
+  zulu:['isiZulu','Translated (isiZulu)'],xhosa:['isiXhosa','Translated (isiXhosa)'],sesotho:['Sesotho','Translated (Sesotho)'],
+  afrikaans:['Afrikaans','Translated (Afrikaans)'],setswana:['Setswana','Translated (Setswana)'],sepedi:['Sepedi','Translated (Sepedi)'],
+  tsonga:['Xitsonga','Translated (Xitsonga)'],venda:['Tshivenda','Translated (Tshivenda)'],siswati:['siSwati','Translated (siSwati)'],
+  ndebele:['isiNdebele','Translated (isiNdebele)'],english:['English','English']
+};
+const genericTranslations = {
+  zulu:"\"Ngiyabingelela. Ngiyabona inkinga yakho. Ngizokusiza ngalolu daba lwakho ngokushesha okukhulu. Imali yakho iphephile noma inini.\"",
+  xhosa:"\"Molo. Ndibona ingxaki yakho. Ndiza kukunceda ngale nto ngokukhawuleza. Imali yakho ikhuselekile ngalo lonke ixesha.\"",
+  sesotho:"\"Lumela. Ke bona bothata ba hao. Ke tla go thusa ka taba ena ka potlako. Madi a hao a bolokehile nako tsohle.\"",
+  afrikaans:"\"Goeiedag. Ek sien u probleem. Ek sal u so vinnig as moontlik help met hierdie saak. U fondse is te alle tye veilig.\"",
+  setswana:"\"Dumela. Ke bona mathata a gago. Ke tla go thusa ka ntlha eno ka bonako. Madi a gago a sireletsegile ka dinako tsotlhe.\"",
+  sepedi:"\"Dumela. Ke bona bothata bja gago. Ke tla go thuša ka konete ye ka potlako. Tšhelete ya gago e bolokegile nako yohle.\"",
+  tsonga:"\"Avuxeni. Ndivona xiphiqo xa wena. Ndzi ta ku pfuna hi xiyenge lexi hi ku hatlisa. Timali ta wena ti siriwile nkarhi wun'wana ni wun'wana.\"",
+  venda:"\"Ndaa. Ndi vhona vhudzi havha. Ndi do ni thusa nga vhuṱali. Tshelede yaṋu i tshi siriwile nṱhani ha tshifhinga.\"",
+  siswati:"\"Sawubona. Ngibona inkhinga yakho. Ngiyakusita ngale ndzaba ngalokushesha. Imali yakho iphephile ngaso sonkhe sikhatsi.\"",
+  ndebele:"\"Lotjhani. Ngibona inqobo yakho. Ngiyakusiza ngale nto ngokushesha. Imali yakho iphephile loke isikhathi.\"",
+  english:"\"Good day. I can see the issue you are experiencing. I will assist you with this matter as quickly as possible. Your funds are safe at all times.\""
+};
+function setLang(lang, btn) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('lang-translated-label').textContent = 'Translation: ' + langTranslations[lang][0];
+  updateLangTranslation();
+}
+function updateLangTranslation() {
+  const txt = CM && CM.langTranslations && CM.langTranslations[currentLang] ? CM.langTranslations[currentLang] : (genericTranslations[currentLang] || '');
+  document.getElementById('lang-translated').textContent = txt || 'Translation not available for this language.';
+  if(CM && CM.phrases) {
+    const ph = CM.phrases[currentLang] || CM.phrases['english'] || CM.phrases['zulu'] || [];
+    document.getElementById('phrases-box').innerHTML = ph.length ? ph.map(p=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 8px;background:#020617;border-radius:6px;margin-bottom:3px"><span style="font-size:9px;color:#64748b">${p.en}</span><span style="font-size:9px;font-weight:700;color:#fcd34d">${p.lang}</span></div>`).join('') : '<div style="font-size:9px;color:#334155;font-style:italic">No phrases available for this language</div>';
+  }
+}
+
+// ── FEATURE 08: SUPERVISOR ──
+const supAgents = [
+  {name:'Thandi Mokoena',init:'TM',member:'Sipho Nkosi',dur:'04:12',sent:85,color:'#f43f5e',status:'Active',qa:94},
+  {name:'Sipho van Wyk',init:'SV',member:'Lerato Molefe',dur:'02:45',sent:15,color:'#10b981',status:'Active',qa:88},
+  {name:'Lerato Nkosi',init:'LN',member:'Sasol HR Desk',dur:'06:30',sent:40,color:'#f59e0b',status:'Active',qa:79},
+  {name:'Melanie Patel',init:'MP',member:'New Call',dur:'01:05',sent:20,color:'#10b981',status:'Active',qa:91},
+  {name:'Kabelo Dube',init:'KD',member:'Available',dur:'—',sent:0,color:'#334155',status:'Available',qa:0},
+  {name:'Sarah Visser',init:'SV',member:'On Break',dur:'—',sent:0,color:'#1e293b',status:'Break',qa:0},
+  {name:'Andile Zulu',init:'AZ',member:'Thabo Khumalo',dur:'08:22',sent:55,color:'#a855f7',status:'Active',qa:82},
+  {name:'Priya Naidoo',init:'PN',member:'Kago Sithole',dur:'03:18',sent:30,color:'#10b981',status:'Active',qa:86},
+];
+let currentShadow = null;
+function initSupervisor() {
+  const grid = document.getElementById('sup-grid'); grid.innerHTML = '';
+  supAgents.forEach((a,i) => {
+    const isActive = a.status === 'Active';
+    const sentColor = a.sent > 60 ? '#f43f5e' : a.sent > 35 ? '#f59e0b' : '#10b981';
+    grid.innerHTML += `<div class="sup-cell" id="sup-${i}" onclick="${isActive?`shadowAgent(${i})`:''}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:28px;height:28px;border-radius:50%;background:${isActive?'rgba(20,184,166,.15)':'#1e293b'};display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:${isActive?'#14b8a6':'#334155'}">${a.init}</div>
+          <div><div style="font-size:10px;font-weight:700;color:${isActive?'#e2e8f0':'#334155'}">${a.name}</div><div style="font-size:8px;color:${isActive?'#64748b':'#1e293b'}">${a.member}</div></div>
+        </div>
+        <span style="font-size:7px;font-weight:700;padding:1px 6px;border-radius:4px;background:${a.status==='Active'?'#042b22':a.status==='Break'?'#2a1e0a':'#1e293b'};color:${a.status==='Active'?'#34d399':a.status==='Break'?'#f59e0b':'#334155'}">${a.status}</span>
+      </div>
+      ${isActive ? `
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:8px;color:#475569;font-family:monospace">${a.dur}</span>
+        <span style="font-size:8px;font-weight:700;color:${sentColor}">${a.sent}% stress</span>
+      </div>
+      <div style="background:#020617;border-radius:3px;height:3px;overflow:hidden"><div style="background:${sentColor};height:100%;width:${a.sent}%;transition:width .5s"></div></div>
+      <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:8px;color:#64748b">QA Score</span>
+        <span style="font-size:10px;font-weight:700;font-family:monospace;color:${a.qa>=90?'#10b981':a.qa>=80?'#f59e0b':'#f43f5e'}">${a.qa}</span>
+      </div>
+      <div style="margin-top:6px;text-align:center;font-size:8px;color:#334155;font-style:italic">Click to shadow</div>` : ''}
+    </div>`;
+  });
+
+  // AHT bars
+  const bars = document.getElementById('aht-bars'); bars.innerHTML = '';
+  supAgents.filter(a=>a.status==='Active').forEach(a=>{
+    const mins = a.dur==='—'?0:parseInt(a.dur.split(':')[0]);
+    const overTarget = mins > 3;
+    bars.innerHTML += `<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:8px;color:#64748b;width:60px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name.split(' ')[0]}</span><div style="flex:1;background:#020617;border-radius:2px;height:6px;overflow:hidden"><div style="background:${overTarget?'#f43f5e':'#14b8a6'};height:100%;width:${Math.min(100,(mins/10)*100)}%;border-radius:2px"></div></div><span style="font-size:8px;font-family:monospace;color:${overTarget?'#f43f5e':'#10b981'};width:32px;flex-shrink:0">${a.dur}</span></div>`;
+  });
+
+  // Heatmap
+  const hg = document.getElementById('heat-grid'); hg.innerHTML = '';
+  supAgents.forEach(a=>{
+    const c = a.sent > 60 ? '#7f1d1d' : a.sent > 35 ? '#451a03' : a.sent > 0 ? '#042f2e' : '#0f172a';
+    const tc = a.sent > 60 ? '#fca5a5' : a.sent > 35 ? '#fed7aa' : a.sent > 0 ? '#6ee7b7' : '#334155';
+    hg.innerHTML += `<div style="background:${c};border-radius:6px;padding:6px;text-align:center;cursor:pointer" title="${a.name}"><div style="font-size:8px;font-weight:700;color:${tc}">${a.init}</div><div style="font-size:7px;color:${tc};opacity:.7">${a.sent?a.sent+'%':'—'}</div></div>`;
+  });
+
+  // Escalation queue
+  const eq = document.getElementById('esc-queue'); eq.innerHTML = '';
+  const escs = [{name:'Sipho Nkosi',issue:'Two-Pot blocked – 4 min wait',priority:'High'},{name:'Thabo Khumalo',issue:'Complaint – FAIS breach claim',priority:'Critical'},{name:'Kago Sithole',issue:'SARS directive delay',priority:'Medium'}];
+  escs.forEach(e=>{
+    const pc = e.priority==='Critical'?'#f43f5e':e.priority==='High'?'#f59e0b':'#3b82f6';
+    eq.innerHTML += `<div style="background:#020617;border:1px solid #1e293b;border-left:2px solid ${pc};border-radius:7px;padding:6px 8px;margin-bottom:4px">
+      <div style="display:flex;justify-content:space-between"><span style="font-size:9px;font-weight:700;color:#e2e8f0">${e.name}</span><span style="font-size:7px;font-weight:700;color:${pc}">${e.priority}</span></div>
+      <div style="font-size:8px;color:#64748b;margin-top:2px">${e.issue}</div>
+    </div>`;
+  });
+}
+
+function shadowAgent(i) {
+  const a = supAgents[i];
+  currentShadow = a;
+  document.querySelectorAll('.sup-cell').forEach(c=>c.classList.remove('shadowing'));
+  document.getElementById('sup-'+i).classList.add('shadowing');
+  document.getElementById('shadow-panel').style.display = 'block';
+  document.getElementById('shadow-title').textContent = 'Shadowing: ' + a.name + ' → ' + a.member;
+  document.getElementById('shadow-transcript').textContent = 'Customer: "' + (a.member==='Sipho Nkosi'?'Angikhoni ukukhipha imali yami ye-Two-Pot...':a.member==='Lerato Molefe'?'Has the SARS directive been issued yet?':'Good day, two of our staff are not reflecting...') + '"';
+  document.getElementById('shadow-qa').textContent = a.qa;
+  document.getElementById('shadow-qa').style.color = a.qa>=90?'#10b981':a.qa>=80?'#f59e0b':'#f43f5e';
+  document.getElementById('shadow-qa-detail').textContent = a.qa>=90?'Excellent performance':'Room for improvement';
+  const nudges = a.sent>60?['Slow down speech pace','Acknowledge emotion first','Use empathy language']:a.sent>35?['Good pacing','Validate the member concern']:['Strong performance','On target AHT'];
+  document.getElementById('coaching-box').innerHTML = nudges.map(n=>`<div style="font-size:8px;color:#94a3b8;display:flex;align-items:center;gap:4px;margin-bottom:2px"><i class="fa-solid fa-circle-dot" style="color:#a855f7;font-size:7px"></i>${n}</div>`).join('');
+  toast('Now shadowing ' + a.name + ' — silent mode active');
+}
+function whisperToAgent() { toast('Whisper sent: "Check Two-Pot bypass procedure" — Agent can hear you'); }
+function bargeIn() { toast('⚡ Barge-in initiated — You have joined the call'); }
+function stopShadow() { document.getElementById('shadow-panel').style.display='none'; document.querySelectorAll('.sup-cell').forEach(c=>c.classList.remove('shadowing')); toast('Shadow mode ended'); }
+
+// ── MODALS ──
+function openSysModal(type) {
+  const m = document.getElementById('modal');
+  document.getElementById('modal-title').textContent = type==='mbs'?'MBS — Member Benefits System':'MIS — Management Information System';
+  document.getElementById('modal-sub').textContent = type==='mbs'?'Liberty Enterprise Core · Member account API':'Contact Centre Intelligence API';
+  const eps = type==='mbs'?['GET /member/{id}/profile','GET /member/{id}/fund-value','GET /member/{id}/contributions','POST /member/{id}/debit-update','GET /scheme/{code}/members','POST /claims/two-pot/initiate']:['GET /mis/calls/live','GET /mis/agents/scores','GET /mis/sla/today','POST /mis/escalate','GET /mis/csat/breakdown','GET /mis/report/generate'];
+  document.getElementById('modal-body').innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+    <div class="card-xs"><div style="font-size:8px;color:#475569;margin-bottom:4px">API Status</div><div style="display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#10b981"><span class="dot-ping dot-green"></span>ONLINE · 99.98%</div></div>
+    <div class="card-xs"><div style="font-size:8px;color:#475569;margin-bottom:4px">Response Time</div><div style="font-size:10px;font-weight:700;font-family:monospace;color:#e2e8f0">142ms avg</div></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">${eps.map(e=>`<div style="display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:7px;padding:7px 10px;font-size:9px;font-family:monospace"><span style="color:${e.startsWith('GET')?'#14b8a6':'#f59e0b'};font-weight:800;width:28px">${e.split(' ')[0]}</span><span style="color:#64748b">${e.split(' ')[1]}</span></div>`).join('')}</div>
+  <button onclick="simulateAPI('${type}')" style="width:100%;background:${type==='mbs'?'#1e40af':'#4c1d95'};border:none;color:white;font-size:10px;font-weight:700;padding:10px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><i class="fa-solid fa-bolt"></i> Simulate Live API Call</button>
+  <div id="api-response" style="display:none;margin-top:10px;background:#020617;border:1px solid #065f46;border-radius:8px;padding:10px;font-family:monospace;font-size:9px;color:#34d399;white-space:pre-wrap;line-height:1.6"></div>`;
+  m.style.display = 'flex';
+}
+
+// ══════════════════════════════════════════════════════
+// MIS — MEMBER INVESTMENT STATEMENT
+// ══════════════════════════════════════════════════════
+function openMISModal() {
+  const m = document.getElementById('modal');
+  document.getElementById('modal-title').innerHTML = '🗄 MIS — Member Investment Statement';
+  document.getElementById('modal-sub').textContent = CM ? CM.name + ' · ' + CM.id + ' · ' + CM.schemeId : 'Load a member to generate a statement';
+
+  const memberName = CM ? CM.name : 'No Member Loaded';
+  const memberId = CM ? CM.id : '—';
+  const schemeId = CM ? CM.schemeId : '—';
+  const scheme = CM ? CM.scheme : '—';
+  const total = CM ? CM.financials.total : 'R 0.00';
+  const savings = CM ? CM.financials.savings : 'R 0.00';
+  const retirement = CM ? CM.financials.retirement : 'R 0.00';
+  const vested = CM ? CM.financials.vested : 'R 0.00';
+  const phone = CM ? CM.phone : '—';
+  const date = new Date().toLocaleDateString('en-ZA', {day:'2-digit',month:'long',year:'numeric'});
+
+  document.getElementById('modal-body').innerHTML = `
+    <div style="background:#020617;border:1px solid #334155;border-radius:12px;padding:16px;margin-bottom:12px;font-family:monospace">
+      
+      <!-- Statement Header -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #1e293b">
+        <div>
+          <div style="font-size:16px;font-weight:900;background:linear-gradient(90deg,#fbbf24,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent">LIBERTY CORPORATE</div>
+          <div style="font-size:9px;color:#475569;margin-top:2px">Corporate Benefits · Member Investment Statement</div>
+          <div style="font-size:8px;color:#334155;margin-top:1px">Reg No: 1891/000042/06 · FSP Licence: 2409</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:9px;color:#64748b">Statement Date</div>
+          <div style="font-size:11px;font-weight:700;color:#e2e8f0">${date}</div>
+          <div style="font-size:8px;color:#334155;margin-top:4px">Tax Year: 2025/2026</div>
+        </div>
+      </div>
+
+      <!-- Member Details -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+        <div>
+          <div style="font-size:8px;color:#475569;text-transform:uppercase;font-weight:700;margin-bottom:6px">Member Details</div>
+          <div style="font-size:10px;color:#e2e8f0;line-height:1.8">
+            <div><span style="color:#64748b">Name: </span>${memberName}</div>
+            <div><span style="color:#64748b">ID Number: </span>${memberId}</div>
+            <div><span style="color:#64748b">Mobile: </span>${phone}</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:8px;color:#475569;text-transform:uppercase;font-weight:700;margin-bottom:6px">Fund Details</div>
+          <div style="font-size:10px;color:#e2e8f0;line-height:1.8">
+            <div><span style="color:#64748b">Scheme: </span><span style="font-size:9px">${scheme.substring(0,30)}...</span></div>
+            <div><span style="color:#64748b">Scheme ID: </span>${schemeId}</div>
+            <div><span style="color:#64748b">Membership: </span>Active</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fund Values -->
+      <div style="margin-bottom:14px">
+        <div style="font-size:8px;color:#475569;text-transform:uppercase;font-weight:700;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #1e293b">Fund Value Summary — Two-Pot System</div>
+        <table style="width:100%;border-collapse:collapse;font-size:10px">
+          <tr style="border-bottom:1px solid #1e293b">
+            <td style="padding:6px 0;color:#94a3b8">Savings Component (Accessible)</td>
+            <td style="padding:6px 0;text-align:right;color:#14b8a6;font-weight:700">${savings}</td>
+          </tr>
+          <tr style="border-bottom:1px solid #1e293b">
+            <td style="padding:6px 0;color:#94a3b8">Retirement Component (Preserved)</td>
+            <td style="padding:6px 0;text-align:right;color:#f43f5e;font-weight:700">${retirement}</td>
+          </tr>
+          <tr style="border-bottom:1px solid #1e293b">
+            <td style="padding:6px 0;color:#94a3b8">Vested Capital (Pre-September 2024)</td>
+            <td style="padding:6px 0;text-align:right;color:#94a3b8;font-weight:700">${vested}</td>
+          </tr>
+          <tr style="background:#0f172a;border-radius:6px">
+            <td style="padding:8px;color:#f1f5f9;font-weight:800;border-radius:6px 0 0 6px">TOTAL FUND VALUE</td>
+            <td style="padding:8px;text-align:right;color:#f59e0b;font-weight:900;font-size:14px;border-radius:0 6px 6px 0">${total}</td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- Contribution History -->
+      <div style="margin-bottom:12px">
+        <div style="font-size:8px;color:#475569;text-transform:uppercase;font-weight:700;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #1e293b">Recent Contribution History</div>
+        <table style="width:100%;border-collapse:collapse;font-size:9px">
+          <tr style="border-bottom:1px solid #0f172a">
+            <td style="padding:4px 0;color:#64748b">May 2026</td>
+            <td style="padding:4px 0;color:#64748b">Employee Contribution</td>
+            <td style="padding:4px 0;text-align:right;color:#10b981">+ R 8,500.00</td>
+          </tr>
+          <tr style="border-bottom:1px solid #0f172a">
+            <td style="padding:4px 0;color:#64748b">May 2026</td>
+            <td style="padding:4px 0;color:#64748b">Employer Contribution</td>
+            <td style="padding:4px 0;text-align:right;color:#10b981">+ R 12,750.00</td>
+          </tr>
+          <tr style="border-bottom:1px solid #0f172a">
+            <td style="padding:4px 0;color:#64748b">Apr 2026</td>
+            <td style="padding:4px 0;color:#64748b">Employee Contribution</td>
+            <td style="padding:4px 0;text-align:right;color:#10b981">+ R 8,500.00</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;color:#64748b">Apr 2026</td>
+            <td style="padding:4px 0;color:#64748b">Employer Contribution</td>
+            <td style="padding:4px 0;text-align:right;color:#10b981">+ R 12,750.00</td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- Footer notice -->
+      <div style="font-size:8px;color:#334155;line-height:1.5;padding-top:10px;border-top:1px solid #1e293b">
+        This statement is for information purposes only. Fund values are subject to market fluctuations. 
+        Liberty Group Ltd is a licensed Financial Services Provider. For queries contact 0860 456 789.
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <button onclick="generateMISPDF()" style="background:linear-gradient(135deg,#0d9488,#059669);border:none;color:#020617;font-size:10px;font-weight:800;padding:10px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
+        📄 Download PDF
+      </button>
+      <button onclick="sendMISWhatsApp()" style="background:linear-gradient(135deg,#065f46,#047857);border:none;color:#fff;font-size:10px;font-weight:800;padding:10px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
+        💬 Send via WhatsApp
+      </button>
+      <button onclick="sendMISEmail()" style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8);border:none;color:#fff;font-size:10px;font-weight:800;padding:10px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
+        ✉ Email Statement
+      </button>
+    </div>
+    <div id="mis-action-feedback" style="margin-top:8px;display:none;background:#042b22;border:1px solid #065f46;border-radius:8px;padding:10px;font-size:10px;color:#86efac;line-height:1.6"></div>
+  `;
+  m.style.display = 'flex';
+}
+
+function generateMISPDF() {
+  const fb = document.getElementById('mis-action-feedback');
+  fb.style.display = 'block';
+  fb.innerHTML = '⏳ Generating PDF statement...';
+  setTimeout(() => {
+    fb.innerHTML = '✅ <strong>PDF Generated Successfully</strong><br>File: MIS_Statement_' + (CM ? CM.id.replace(/\s/g,'') : 'Member') + '_29May2026.pdf<br>Size: 248 KB · Encrypted with member PIN · Downloading now...';
+    // Simulate download by creating a blob with statement content
+    const content = buildStatementText();
+    const blob = new Blob([content], {type:'text/plain'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'MIS_Statement_' + (CM ? CM.id.replace(/ /g,'') : 'Member') + '_29May2026.txt';
+    a.click();
+    toast('MIS Statement downloaded — ' + (CM ? CM.name : 'Member'));
+  }, 1800);
+}
+
+function sendMISWhatsApp() {
+  const fb = document.getElementById('mis-action-feedback');
+  fb.style.display = 'block';
+  const phone = CM ? CM.phone.replace(/ /g,'').replace('+27','27') : '27000000000';
+  fb.innerHTML = '⏳ Preparing WhatsApp dispatch...';
+  setTimeout(() => {
+    fb.innerHTML = `✅ <strong>WhatsApp Message Dispatched</strong><br>
+To: ${CM ? CM.phone : '—'} · ${CM ? CM.name : '—'}<br>
+Message: <em>"Dear ${CM ? CM.name.split(' ')[0] : 'Member'}, your Liberty Member Investment Statement for May 2026 is ready. Total Fund Value: ${CM ? CM.financials.total : 'N/A'}. Download your secure PDF statement at: liberty.co.za/mis/secure?ref=MIS2026${Math.floor(Math.random()*9999)}"</em><br>
+<span style="color:#64748b;font-size:9px">Sent via Liberty WhatsApp Business API · Delivery receipt pending</span>`;
+    toast('MIS Statement sent via WhatsApp to ' + (CM ? CM.phone : '—'));
+    // Also open WhatsApp web as demo
+    const msg = encodeURIComponent('Dear ' + (CM ? CM.name.split(' ')[0] : 'Member') + ', your Liberty Member Investment Statement for May 2026 is ready. Total Fund Value: ' + (CM ? CM.financials.total : 'N/A') + '. Please find your secure PDF statement attached. Liberty Corporate Benefits.');
+    window.open('https://wa.me/' + phone + '?text=' + msg, '_blank');
+  }, 1400);
+}
+
+function sendMISEmail() {
+  const fb = document.getElementById('mis-action-feedback');
+  fb.style.display = 'block';
+  fb.innerHTML = '⏳ Sending email...';
+  setTimeout(() => {
+    fb.innerHTML = `✅ <strong>Email Dispatched via Salesforce Marketing Cloud</strong><br>
+To: ${CM ? CM.name : 'Member'}<br>
+Subject: "Your Liberty Member Investment Statement — May 2026"<br>
+PDF attached · Delivery confirmation pending<br>
+<span style="color:#64748b;font-size:9px">Message ID: LIB-EMAIL-${Date.now()} · Tracked for open rate</span>`;
+    toast('MIS Statement emailed to ' + (CM ? CM.name : 'member'));
+  }, 1200);
+}
+
+function buildStatementText() {
+  const d = CM;
+  if(!d) return 'No member loaded';
+  return [
+    'LIBERTY CORPORATE BENEFITS',
+    'MEMBER INVESTMENT STATEMENT',
+    'Statement Date: 29 May 2026',
+    '================================',
+    'MEMBER: ' + d.name,
+    'ID NUMBER: ' + d.id,
+    'SCHEME: ' + d.scheme,
+    'SCHEME ID: ' + d.schemeId,
+    '================================',
+    'FUND VALUE SUMMARY',
+    'Savings Component (Accessible): ' + d.financials.savings,
+    'Retirement Component (Preserved): ' + d.financials.retirement,
+    'Vested Capital: ' + d.financials.vested,
+    'TOTAL FUND VALUE: ' + d.financials.total,
+    '================================',
+    'Liberty Group Ltd | FSP 2409 | 0860 456 789',
+    'This statement is for information purposes only.',
+  ].join('\n');
+}
+
+function simulateAPI(type) {
+  const r = document.getElementById('api-response'); r.style.display='block'; r.textContent = 'Calling API...';
+  setTimeout(()=>{
+    const d = CM;
+    const resp = type==='mbs' ? {status:'200 OK',ts:new Date().toISOString(),member:{id:d?d.id:'N/A',name:d?d.name:'N/A',scheme:d?d.scheme:'N/A',verified:true},fund:{total:d?d.financials.total:'N/A',savings:d?d.financials.savings:'N/A'}} : {status:'200 OK',ts:new Date().toISOString(),calls:{today:347,resolved:289,escalated:58},agents:{active:12,onBreak:2},sla:{serviceLevel:'92.1%',abandonRate:'2.3%'}};
+    r.textContent = JSON.stringify(resp,null,2);
+  }, 900);
+}
+function openBenModal() {
+  if(!CM) return;
+  document.getElementById('modal-title').textContent = 'SSP Beneficiary Register';
+  document.getElementById('modal-sub').textContent = CM.name + ' · ' + CM.id;
+  document.getElementById('modal-body').innerHTML = CM.beneficiaries.map(b=>`<div style="display:flex;align-items:center;justify-content:space-between;background:#020617;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:50%;background:rgba(59,130,246,.15);color:#3b82f6;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">${b.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div><div><div style="font-size:11px;font-weight:700;color:#e2e8f0">${b.name}</div><div style="font-size:9px;color:#64748b">${b.rel}</div></div></div><div style="text-align:right"><div style="font-size:16px;font-weight:900;color:#3b82f6">${b.share}</div><div style="font-size:8px;font-weight:700;padding:1px 7px;border-radius:4px;background:${b.status==='Confirmed'?'#042b22':'#1e293b'};color:${b.status==='Confirmed'?'#34d399':'#475569'}">${b.status}</div></div></div>`).join('') + `<button onclick="execQA(null,'Send Beneficiary Nomination Form');closeModal()" style="width:100%;background:#1e3a5f;border:1px solid rgba(59,130,246,.4);color:#93c5fd;font-size:10px;font-weight:700;padding:9px;border-radius:9px;cursor:pointer;margin-top:6px"><i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Send Update Form to Member</button>`;
+  document.getElementById('modal').style.display = 'flex';
+}
+function openHorizonModal() {
+  if(!CM) return;
+  document.getElementById('modal-title').textContent = 'Horizon Workflow Engine';
+  document.getElementById('modal-sub').textContent = CM.name + ' · Scheme: ' + CM.schemeId;
+  document.getElementById('modal-body').innerHTML = CM.horizonWF.map(w=>`<div style="background:#020617;border:1px solid #1e293b;border-radius:12px;padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:9px;font-family:monospace;color:#a855f7">${w.id}</span><span style="font-size:8px;font-weight:700;padding:2px 7px;border-radius:4px;background:${w.color==='rose'?'#2d0a12':w.color==='amber'?'#2a1e0a':'#042b22'};color:${w.color==='rose'?'#f43f5e':w.color==='amber'?'#f59e0b':'#10b981'}">${w.status}</span></div><div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:6px">${w.type}</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px"><div class="card-xs"><div style="font-size:7px;color:#475569">Stage</div><div style="font-size:9px;color:#94a3b8;font-weight:600">${w.stage}</div></div><div class="card-xs"><div style="font-size:7px;color:#475569">SLA</div><div style="font-size:9px;color:#94a3b8;font-weight:600">${w.sla}</div></div><div class="card-xs"><div style="font-size:7px;color:#475569">Priority</div><div style="font-size:9px;color:#f43f5e;font-weight:700">High</div></div></div><div style="display:flex;gap:6px"><button onclick="toast('Workflow ${w.id} escalated to Tier 2');closeModal()" style="background:rgba(168,85,247,.2);border:1px solid rgba(168,85,247,.4);color:#c4b5fd;font-size:9px;font-weight:700;padding:6px 10px;border-radius:7px;cursor:pointer">Escalate</button><button onclick="toast('Note added to ${w.id}')" style="background:#1e293b;border:1px solid #334155;color:#64748b;font-size:9px;font-weight:700;padding:6px 10px;border-radius:7px;cursor:pointer">Add Note</button></div></div>`).join('') + `<button onclick="toast('New Horizon workflow initiated');closeModal()" style="width:100%;background:#2d1b69;border:1px solid rgba(168,85,247,.4);color:#c4b5fd;font-size:10px;font-weight:700;padding:9px;border-radius:9px;cursor:pointer;margin-top:6px"><i class="fa-solid fa-plus" style="margin-right:5px"></i>Initiate New Workflow</button>`;
+  document.getElementById('modal').style.display = 'flex';
+}
+function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+// ── QUICK ACTIONS ──
+function execQA(el, label) {
+  const time = new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const member = CM ? CM.name : 'No Member';
+  const log = document.getElementById('qa-log');
+  if(log.querySelector('div[style*="italic"]')) log.innerHTML = '';
+  log.insertAdjacentHTML('afterbegin', `<div style="background:#042b22;border:1px solid #065f46;border-radius:7px;padding:7px 10px;display:flex;align-items:flex-start;gap:6px;animation:fadeUp .2s ease"><i class="fa-solid fa-circle-check" style="color:#10b981;font-size:11px;margin-top:1px;flex-shrink:0"></i><div><div style="font-size:9px;font-weight:700;color:#e2e8f0">${label}</div><div style="font-size:8px;color:#064e3b;font-family:monospace;margin-top:1px">${time} · ${member} · CRM logged</div></div></div>`);
+  if(el) { el.style.background='#052e16'; el.style.borderColor='#166534'; el.querySelector('button').style.color='#4ade80'; el.querySelector('button').style.background='rgba(22,101,52,.3)'; }
+  toast('✓ ' + label + ' — executed & CRM logged');
+}
+
+// ── GENERAL ACTIONS ──
+function doAction(type) {
+  const msgs = {sars:'SARS override request submitted via priority API',wa:'WhatsApp document link sent to member',email:'Email summary dispatched',sms:'SMS summary sent in member\'s home language',crm:'CRM write-back complete'};
+  toast(msgs[type]||'Action executed');
+}
+
+// ── RESET ──
+function resetAll() {
+  CM = null; clearInterval(timerClock); if(whisperInterval)clearInterval(whisperInterval);
+  stopAudio();
+  document.getElementById('audio-player').style.display='none';
+  document.getElementById('call-timer').textContent = '00:00';
+  document.getElementById('search-input').value = '';
+  document.getElementById('cname').textContent = 'Awaiting Stream...';
+  document.getElementById('ctype').textContent = 'Line Listening Ready';
+  ['m-phone','m-id','m-scheme','m-sid','m-lang','m-risk'].forEach(id=>document.getElementById(id).textContent='—');
+  document.getElementById('avatar-icon').className = 'fa-solid fa-headset';
+  document.getElementById('avatar-icon').style.color = '#475569';
+  document.getElementById('avatar').style.borderColor = '#334155';
+  document.getElementById('vbadge').innerHTML = '<i class="fa-solid fa-fingerprint"></i> IDENTITY PENDING';
+  document.getElementById('vbadge').style.cssText = 'margin-top:8px;display:inline-flex;align-items:center;gap:4px;background:#0f172a;color:#475569;font-size:8px;font-weight:800;padding:3px 10px;border-radius:20px;border:1px solid #1e293b;letter-spacing:.06em';
+  document.getElementById('risk-bar').style.width = '0%';
+  document.getElementById('sent-icon').innerHTML = '<i class="fa-solid fa-face-meh" style="color:#475569"></i>';
+  document.getElementById('sent-txt').textContent = 'Analyzing';
+  document.getElementById('sent-pct').textContent = '—';
+  ['v-total','v-save','v-ret','v-vest'].forEach(id=>document.getElementById(id).textContent='R 0.00');
+  document.getElementById('ai-status').textContent = 'IDLE';
+  document.getElementById('ai-status').style.cssText = 'font-size:8px;font-family:monospace;background:#020617;border:1px solid #1e293b;color:#475569;padding:2px 8px;border-radius:5px;font-weight:700';
+  document.getElementById('transcript').textContent = 'Waiting for call connection...';
+  document.getElementById('ai-script').textContent = 'Load a member to activate Next Best Action prompts.';
+  document.getElementById('ai-btns').style.opacity = '.3';
+  document.getElementById('ai-btns').style.pointerEvents = 'none';
+  document.getElementById('whisper-zone').innerHTML = '';
+  document.getElementById('fraud-zone').innerHTML = '';
+  const fb2 = document.getElementById('btn-fraud');
+  if(fb2){fb2.style.opacity='.35';fb2.style.pointerEvents='none';}
+  document.getElementById('claims-box').innerHTML = '<p style="font-size:9px;color:#334155;text-align:center;padding:24px 0;font-style:italic">No record selected</p>';
+  document.getElementById('churn-status').textContent = 'IDLE';
+  ['churn-pct','lapse-pct','upsell-icon','retain-action'].forEach(id=>{document.getElementById(id).textContent='—'; document.getElementById(id).style.color='#475569';});
+  ['churn-lbl','lapse-lbl','upsell-lbl'].forEach(id=>{document.getElementById(id).textContent='Not loaded'; document.getElementById(id).style.color='#475569';});
+  document.getElementById('ben-mini').textContent = 'No member loaded';
+  document.getElementById('hz-mini').textContent = 'No active workflows';
+  document.getElementById('btn-ben').disabled=true; document.getElementById('btn-ben').style.opacity='.3';
+  document.getElementById('btn-hz').disabled=true; document.getElementById('btn-hz').style.opacity='.3';
+  ['btn-sms','btn-crm'].forEach(id=>{document.getElementById(id).disabled=true;document.getElementById(id).style.opacity='.3';});
+  document.getElementById('qa-name').textContent = 'No member loaded';
+  document.getElementById('journey-member-badge').innerHTML = 'Load a member to view their lifetime journey';
+  document.getElementById('journey-member-badge').style.cssText = 'background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:11px;color:#475569;font-style:italic';
+  document.getElementById('journey-timeline').innerHTML = '';
+}
+
+// ── TOAST ──
+function toast(msg) {
+  const t=document.getElementById('toast'); document.getElementById('toast-msg').textContent=msg;
+  t.style.transform='translateY(0)'; t.style.opacity='1';
+  setTimeout(()=>{t.style.transform='translateY(80px)';t.style.opacity='0';},3200);
+}
+
+// ── DROPDOWN ──
+function toggleDD() { const d=document.getElementById('dd'); d.style.display=d.style.display==='none'?'block':'none'; }
+window.onclick = e => { if(!e.target.matches('#search-input')&&!e.target.closest('#dd')) document.getElementById('dd').style.display='none'; };
+
+// ── DEMO FRAUD BUTTON (hidden — call triggerFraudAlert() to demo) ──
+// Expose for demo use: type triggerFraudAlert() in console or add a button
+
+// Init simulator
+updateSim();
+initSupervisor();
+
+// ══════════════════════════════════════════════════════
+// AUDIO DEMO ENGINE — Web Speech API (no file uploads)
+// ══════════════════════════════════════════════════════
+
+const CALL_SCRIPTS = {
+  "9204125189083": [
+    { speaker: "system",   text: "Incoming call connected. Member authenticated via voice biometrics.", delay: 0 },
+    { speaker: "agent",    text: "Good day, thank you for calling Liberty Corporate Benefits. You are speaking with an agent. How can I assist you today?", delay: 1500 },
+    { speaker: "customer", text: "Yes, hello. I am very frustrated right now. I have been trying to withdraw money from my Two-Pot savings for three weeks now and every time I try online it gives me an error code.", delay: 4000 },
+    { speaker: "agent",    text: "I completely understand your frustration Mister Nkosi, and I sincerely apologise for the inconvenience. Let me pull up your account right now.", delay: 9000 },
+    { speaker: "customer", text: "The error says something about a bank directive. I don't know what that means. I need this money urgently for a family emergency.", delay: 13000 },
+    { speaker: "agent",    text: "I can see exactly what the issue is. Your application is blocked at the document verification stage because we are missing your bank confirmation letter. I am going to send you a secure upload link via WhatsApp right now so we can get this resolved immediately.", delay: 18000 },
+    { speaker: "customer", text: "Okay, thank you. How long will it take after I send the document?", delay: 25000 },
+    { speaker: "agent",    text: "Once we receive your document it will be prioritised for processing within 24 hours. I have flagged your case as urgent. Is there anything else I can help you with today?", delay: 29000 },
+    { speaker: "customer", text: "No that is all. Thank you very much.", delay: 36000 },
+  ],
+  "8507230144087": [
+    { speaker: "system",   text: "Incoming call connected. Member verified.", delay: 0 },
+    { speaker: "agent",    text: "Good morning, Liberty Corporate Benefits, how may I assist you?", delay: 1500 },
+    { speaker: "customer", text: "Hi, good morning. I am calling to confirm whether SARS has issued the tax directive for my retirement lump sum withdrawal.", delay: 3500 },
+    { speaker: "agent",    text: "Good morning Lerato. Let me check that for you right away.", delay: 8000 },
+    { speaker: "customer", text: "I submitted the application about a week ago and I just want to make sure everything is in order.", delay: 11000 },
+    { speaker: "agent",    text: "Great news, Lerato. I can confirm that your SARS tax directive was approved this morning. The approval code is on the system and your payment has been queued for tonight's EFT batch processing.", delay: 15000 },
+    { speaker: "customer", text: "Oh wonderful! So when will the money reflect in my account?", delay: 21000 },
+    { speaker: "agent",    text: "You should see the funds in your account within two to three business days. I will send you an SMS confirmation as well. Is there anything else I can help you with?", delay: 24000 },
+    { speaker: "customer", text: "No that is perfect. Thank you so much.", delay: 31000 },
+  ],
+  "7111025099081": [
+    { speaker: "system",   text: "Incoming corporate call. Employer administrator authenticated.", delay: 0 },
+    { speaker: "agent",    text: "Good day, Liberty Corporate Benefits Employer Services. How can I assist you?", delay: 1500 },
+    { speaker: "customer", text: "Good day. This is the HR desk at Sasol. We processed our bulk May contributions yesterday but two of our new engineers are not reflecting on the scheme schedule.", delay: 3500 },
+    { speaker: "agent",    text: "Good day. Thank you for calling. I am pulling up the Sasol scheme registry now. Can you give me the employee reference numbers for the two affected staff members?", delay: 9000 },
+    { speaker: "customer", text: "Yes, the references are SSL-ENG-2204 and SSL-ENG-2205. They both started on the first of May.", delay: 14000 },
+    { speaker: "agent",    text: "I can see both records. It appears the bulk upload file is missing the mandatory Payroll Reference Number field for these two employees. That is causing the activation to fail. I will send you a corrected upload template right now and our team will manually activate both members within 24 hours.", delay: 20000 },
+    { speaker: "customer", text: "Perfect, thank you. We will upload the corrected file today.", delay: 29000 },
+    { speaker: "agent",    text: "Excellent. I have logged a priority case for this. You will receive a confirmation email once both members are activated. Is there anything else I can assist with?", delay: 33000 },
+    { speaker: "customer", text: "No that covers it. Thank you for the quick assistance.", delay: 40000 },
+  ]
+};
+
+let audioState = {
+  playing: false,
+  utterances: [],
+  currentIndex: 0,
+  timeouts: [],
+  waveInterval: null,
+  progressInterval: null,
+  totalDuration: 0,
+  elapsed: 0,
+  memberId: null
+};
+
+function initAudioEngine() {
+  // Populate voice selector
+  const vs = document.getElementById('voice-select');
+  if(!vs) return;
+  vs.innerHTML = '';
+  
+  function loadVoices() {
+    const voices = window.speechSynthesis.getVoices();
+    vs.innerHTML = '';
+    
+    // Prefer English voices, put them first
+    const enVoices = voices.filter(v => v.lang.startsWith('en'));
+    const otherVoices = voices.filter(v => !v.lang.startsWith('en'));
+    const sorted = [...enVoices, ...otherVoices];
+    
+    if(sorted.length === 0) {
+      vs.innerHTML = '<option value="">Default Voice</option>';
+      return;
+    }
+    sorted.forEach((v, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.dataset.name = v.name;
+      opt.dataset.lang = v.lang;
+      opt.textContent = v.name.substring(0,22) + (v.lang ? ' (' + v.lang + ')' : '');
+      if(v.lang.startsWith('en-ZA') || v.lang.startsWith('en-GB')) opt.selected = true;
+      vs.appendChild(opt);
+    });
+  }
+  
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function getSelectedVoice() {
+  const vs = document.getElementById('voice-select');
+  if(!vs || !vs.value) return null;
+  const voices = window.speechSynthesis.getVoices();
+  const enVoices = voices.filter(v => v.lang.startsWith('en'));
+  const otherVoices = voices.filter(v => !v.lang.startsWith('en'));
+  const sorted = [...enVoices, ...otherVoices];
+  return sorted[parseInt(vs.value)] || null;
+}
+
+function getRate() {
+  return parseFloat(document.getElementById('rate-select')?.value || 0.82);
+}
+
+function toggleAudio() {
+  if(audioState.playing) {
+    pauseAudio();
+  } else {
+    playAudio();
+  }
+}
+
+function playAudio() {
+  if(!CM) { toast('Load a member first to play their call audio'); return; }
+  
+  const script = CALL_SCRIPTS[Object.keys(DB).find(k => DB[k] === CM)];
+  if(!script) return;
+
+  // If paused, resume
+  if(window.speechSynthesis.paused) {
+    window.speechSynthesis.resume();
+    audioState.playing = true;
+    updatePlayBtn(true);
+    resumeProgress();
+    return;
+  }
+
+  // Fresh start
+  stopAudio();
+  audioState.playing = true;
+  audioState.memberId = Object.keys(DB).find(k => DB[k] === CM);
+  
+  updatePlayBtn(true);
+  document.getElementById('audio-status').textContent = 'LIVE';
+  document.getElementById('audio-status').style.color = '#34d399';
+  
+  // Calculate total duration estimate
+  audioState.totalDuration = script[script.length-1].delay + 6000;
+  audioState.elapsed = 0;
+  
+  startWaveform();
+  startProgress();
+  
+  // Clear transcript first
+  const transcriptEl = document.getElementById('transcript');
+  transcriptEl.innerHTML = '';
+  
+  // Schedule each line
+  script.forEach((line, idx) => {
+    const t = setTimeout(() => {
+      if(!audioState.playing) return;
+      
+      // Add line to transcript with typewriter effect  
+      addTranscriptLine(line.speaker, line.text);
+      
+      // Speak it
+      if(line.speaker !== 'system') {
+        speakLine(line.text, line.speaker);
+      }
+    }, line.delay);
+    audioState.timeouts.push(t);
+  });
+
+  // Auto-stop at end
+  const endT = setTimeout(() => {
+    stopAudio();
+    document.getElementById('audio-status').textContent = 'COMPLETE';
+    toast('Call recording ended — Wrap-Up tab is ready to generate');
+  }, audioState.totalDuration + 2000);
+  audioState.timeouts.push(endT);
+}
+
+function speakLine(text, speaker) {
+  if(!window.speechSynthesis) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  const voice = getSelectedVoice();
+  if(voice) utter.voice = voice;
+  utter.rate = getRate() * (speaker === 'customer' ? 0.95 : 1.05);
+  utter.pitch = speaker === 'customer' ? 1.1 : 0.95;
+  utter.volume = 1;
+  window.speechSynthesis.speak(utter);
+}
+
+function addTranscriptLine(speaker, text) {
+  const el = document.getElementById('transcript');
+  const colors = { customer: '#14b8a6', agent: '#a855f7', system: '#475569' };
+  const labels = { customer: 'Customer', agent: 'Agent', system: 'System' };
+  
+  const line = document.createElement('div');
+  line.style.cssText = 'margin-bottom:4px;animation:fadeUp .3s ease';
+  line.innerHTML = `<span style="color:${colors[speaker]};font-weight:700;font-size:9px">${labels[speaker]}: </span><span style="color:${speaker==='agent'?'#c4b5fd':speaker==='system'?'#334155':'#94a3b8'};font-size:9px">${text}</span>`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+function pauseAudio() {
+  window.speechSynthesis.pause();
+  audioState.playing = false;
+  updatePlayBtn(false);
+  clearInterval(audioState.progressInterval);
+  document.getElementById('audio-status').textContent = 'PAUSED';
+  document.getElementById('audio-status').style.color = '#f59e0b';
+}
+
+function stopAudio() {
+  window.speechSynthesis.cancel();
+  audioState.playing = false;
+  audioState.timeouts.forEach(t => clearTimeout(t));
+  audioState.timeouts = [];
+  clearInterval(audioState.waveInterval);
+  clearInterval(audioState.progressInterval);
+  updatePlayBtn(false);
+  resetWaveform();
+  document.getElementById('audio-progress').style.width = '0%';
+  document.getElementById('audio-time').textContent = '0:00';
+  document.getElementById('audio-status').textContent = 'READY';
+  document.getElementById('audio-status').style.color = '#475569';
+}
+
+function updatePlayBtn(playing) {
+  const btn = document.getElementById('btn-play');
+  const lbl = document.getElementById('play-label');
+  if(!btn) return;
+  if(playing) {
+    btn.style.background = '#f59e0b';
+    lbl.textContent = 'Pause';
+    btn.innerHTML = '⏸ <span id="play-label">Pause</span>';
+  } else {
+    btn.style.background = '#0d9488';
+    btn.innerHTML = '▶ <span id="play-label">Play Call</span>';
+  }
+}
+
+function startWaveform() {
+  const wf = document.getElementById('waveform');
+  // Build bars
+  wf.innerHTML = '';
+  for(let i=0; i<28; i++) {
+    const bar = document.createElement('div');
+    bar.style.cssText = 'flex:1;background:#14b8a6;border-radius:2px;height:4px;transition:height .1s';
+    wf.appendChild(bar);
+  }
+  
+  audioState.waveInterval = setInterval(() => {
+    if(!audioState.playing) return;
+    const bars = wf.querySelectorAll('div');
+    bars.forEach(bar => {
+      const h = Math.random() > 0.3 ? Math.floor(Math.random() * 22) + 3 : 3;
+      bar.style.height = h + 'px';
+      bar.style.opacity = 0.4 + (h/25)*0.6;
+    });
+  }, 120);
+}
+
+function resetWaveform() {
+  const wf = document.getElementById('waveform');
+  if(!wf) return;
+  wf.innerHTML = '<div style="flex:1;background:#1e293b;height:3px;border-radius:2px"></div>';
+}
+
+function startProgress() {
+  audioState.elapsed = 0;
+  audioState.progressInterval = setInterval(() => {
+    if(!audioState.playing) return;
+    audioState.elapsed += 500;
+    const pct = Math.min(100, (audioState.elapsed / audioState.totalDuration) * 100);
+    document.getElementById('audio-progress').style.width = pct + '%';
+    const secs = Math.floor(audioState.elapsed / 1000);
+    document.getElementById('audio-time').textContent = Math.floor(secs/60) + ':' + String(secs%60).padStart(2,'0');
+  }, 500);
+}
+
+function resumeProgress() {
+  audioState.progressInterval = setInterval(() => {
+    if(!audioState.playing) return;
+    audioState.elapsed += 500;
+    const pct = Math.min(100, (audioState.elapsed / audioState.totalDuration) * 100);
+    document.getElementById('audio-progress').style.width = pct + '%';
+    const secs = Math.floor(audioState.elapsed / 1000);
+    document.getElementById('audio-time').textContent = Math.floor(secs/60) + ':' + String(secs%60).padStart(2,'0');
+  }, 500);
+}
+
+// Show audio player when member loads, init voices
+function showAudioPlayer() {
+  document.getElementById('audio-player').style.display = 'block';
+  initAudioEngine();
+}
+
+// Add to stopAudio call in resetAll
+const _origResetAll = resetAll;
+
+</script>
